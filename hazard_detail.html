@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+  <title>一网统飞 — 隐患详情 · Vibe</title>
+  <link rel="stylesheet" href="vibe-common.css">
+  <style>
+    .section-title { font-size: 15px; font-weight: 600; margin-bottom: 10px; }
+    .status-tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 500; }
+    .photo-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+    .photo-thumb { width: 72px; height: 72px; border-radius: 6px; background: linear-gradient(135deg,#e0f0ff,#bae0ff); display: flex; align-items: center; justify-content: center; font-size: 28px; cursor: pointer; }
+    .bottom-bar-inner { display: flex; gap: 8px; padding: 10px 16px; }
+    textarea { width: 100%; padding: 9px 12px; border: 1px solid #D9D9D9; border-radius: 4px; font-size: 14px; color: #262626; outline: none; resize: vertical; min-height: 80px; font-family: inherit; }
+    textarea:focus { border-color: #1677FF; }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <button class="back-btn" onclick="history.back()">‹</button>
+    <div class="top-title">隐患详情</div>
+    <div style="width:32px"></div>
+  </div>
+  <div class="page-content" id="page-content"></div>
+  <div id="bottom-bar"></div>
+
+  <script>
+    const hazards = {
+      'HAZ-2026-0415-001': { id:'HAZ-2026-0415-001', reporterName:'李四', type:'路面损坏', gpsLat:22.7231, gpsLng:114.2456, status:'ACTIVE', note:null, photos:['photo1.jpg','photo2.jpg'], description:'路面出现大面积龟裂，已影响车辆通行', createdAt:'2026-04-15 10:30' },
+      'HAZ-2026-0414-002': { id:'HAZ-2026-0414-002', reporterName:'张三', type:'水质异常', gpsLat:22.7356, gpsLng:114.2698, status:'ACTIVE', note:'已上报环保部门跟进', photos:['haz2.jpg','haz3.jpg'], description:'河道水体颜色异常，疑似污染', createdAt:'2026-04-14 15:20' }
+    };
+
+    const params = new URLSearchParams(location.search);
+    const h = hazards[params.get('id')] || hazards['HAZ-2026-0415-001'];
+    const isDeleted = h.status === 'DELETED';
+
+    document.getElementById('page-content').innerHTML = `
+      <div class="card">
+        <div class="section-title">隐患信息</div>
+        <div class="field-row"><span class="field-label">隐患编号</span><span class="field-value">${h.id}</span></div>
+        <div class="field-row"><span class="field-label">隐患类型</span><span class="field-value">${h.type}</span></div>
+        <div class="field-row"><span class="field-label">上报人</span><span class="field-value">${h.reporterName}</span></div>
+        <div class="field-row"><span class="field-label">上报时间</span><span class="field-value">${h.createdAt}</span></div>
+        <div class="field-row"><span class="field-label">GPS位置</span><span class="field-value">${h.gpsLat ? h.gpsLat.toFixed(4)+', '+h.gpsLng.toFixed(4) : '未获取'}</span></div>
+        <div class="field-row"><span class="field-label">状态</span><span class="field-value"><span class="status-tag" style="color:${isDeleted?'#8C8C8C':'#52C41A'};background:${isDeleted?'#F5F5F5':'#F6FFED'}">${isDeleted?'已删除':'正常'}</span></span></div>
+      </div>
+      ${h.description ? `<div class="card"><div class="section-title">隐患描述</div><div style="font-size:14px;line-height:1.6">${h.description}</div></div>` : ''}
+      <div class="card">
+        <div class="section-title">现场照片 (${h.photos.length}张)</div>
+        <div class="photo-grid">
+          ${h.photos.map(() => '<div class="photo-thumb" onclick="alert(\'仿真照片预览\')">📷</div>').join('')}
+          ${!h.photos.length ? '<span style="font-size:13px;color:#8C8C8C">暂无照片</span>' : ''}
+        </div>
+      </div>
+      ${!isDeleted ? `<div class="card"><div class="section-title">备注</div><textarea id="note-input" placeholder="追加备注（选填，最多200字）" maxlength="200">${h.note||''}</textarea><div class="char-count" id="note-cc">${(h.note||'').length}/200</div></div>` : ''}
+    `;
+
+    if (!isDeleted) {
+      document.getElementById('bottom-bar').innerHTML = '<div class="bottom-bar"><button class="btn-danger" onclick="alert(\'删除操作（仿真）\')">删 除</button><button class="btn-primary" onclick="alert(\'备注已保存（仿真）\')">保存备注</button></div>';
+    }
+  </script>
+</body>
+</html>

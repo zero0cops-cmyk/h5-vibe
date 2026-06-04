@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+  <title>一网统飞 — 修改密码 · Vibe</title>
+  <link rel="stylesheet" href="vibe-common.css">
+  <style>
+    .err-msg { color: #F5222D; font-size: 12px; margin-top: 4px; display: none; }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <button class="back-btn" onclick="history.back()">‹</button>
+    <div class="top-title">修改密码</div>
+    <div class="top-right"></div>
+  </div>
+
+  <div class="card">
+    <div class="form-item">
+      <label class="form-label">原密码 <span class="required">*</span></label>
+      <input type="password" id="old-pwd" placeholder="请输入原密码">
+      <div class="err-msg" id="err-old">请输入原密码</div>
+    </div>
+    <div class="form-item">
+      <label class="form-label">新密码 <span class="required">*</span></label>
+      <input type="password" id="new-pwd" placeholder="请输入新密码">
+      <div class="err-msg" id="err-new">请输入新密码</div>
+      <div class="err-msg" id="err-same">新密码不能与原密码相同</div>
+    </div>
+    <div class="form-item">
+      <label class="form-label">确认新密码 <span class="required">*</span></label>
+      <input type="password" id="confirm-pwd" placeholder="请再次输入新密码">
+      <div class="err-msg" id="err-confirm">两次密码输入不一致</div>
+    </div>
+    <button class="btn-primary" onclick="doSubmit()">确认修改</button>
+  </div>
+
+  <script>
+    function doSubmit() {
+      const old = document.getElementById('old-pwd').value.trim();
+      const nw = document.getElementById('new-pwd').value.trim();
+      const cf = document.getElementById('confirm-pwd').value.trim();
+      ['err-old','err-new','err-same','err-confirm'].forEach(id => document.getElementById(id).style.display = 'none');
+      let ok = true;
+      if (!old) { document.getElementById('err-old').style.display = 'block'; ok = false; }
+      if (!nw) { document.getElementById('err-new').style.display = 'block'; ok = false; }
+      if (nw && old && nw === old) { document.getElementById('err-same').style.display = 'block'; ok = false; }
+      if (nw && cf && nw !== cf) { document.getElementById('err-confirm').style.display = 'block'; ok = false; }
+      if (!ok) return;
+      alert('密码修改成功（仿真）');
+      history.back();
+    }
+  </script>
+</body>
+</html>

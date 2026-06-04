@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+  <title>一网统飞 — 任务实例详情 · Vibe</title>
+  <link rel="stylesheet" href="vibe-common.css">
+  <style>
+    .progress-bar { height: 6px; background: #F0F0F0; border-radius: 3px; overflow: hidden; margin-top: 4px; }
+    .progress-fill { height: 100%; background: #1677FF; border-radius: 3px; }
+    .action-card { background: #fff; border-radius: 8px; margin-bottom: 8px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+    .action-row { display: flex; align-items: center; padding: 14px 16px; cursor: pointer; border-bottom: 1px solid #F0F0F0; transition: background 0.15s; }
+    .action-row:last-child { border-bottom: none; }
+    .action-row:active { background: #F5F5F5; }
+    .action-icon { font-size: 24px; margin-right: 12px; }
+    .action-text { flex: 1; }
+    .action-name { font-size: 15px; font-weight: 500; color: #262626; }
+    .action-desc { font-size: 12px; color: #8C8C8C; margin-top: 2px; }
+    .action-arrow { color: #BFBFBF; font-size: 18px; }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <button class="back-btn" onclick="history.back()">‹</button>
+    <div class="top-title">任务实例详情</div>
+    <div style="width:32px"></div>
+  </div>
+  <div class="page-content" id="page-content"></div>
+
+  <script>
+    const STATUS_LABELS = { PENDING:'待执行', IN_PROGRESS:'执行中', COMPLETED:'已完成' };
+    const STATUS_COLORS = { PENDING:'#FA8C16', IN_PROGRESS:'#1677FF', COMPLETED:'#52C41A' };
+    const STATUS_BGS = { PENDING:'#FFF7E6', IN_PROGRESS:'#E6F4FF', COMPLETED:'#F6FFED' };
+
+    const flights = {
+      'FL-2026-0415-001': { id:'FL-2026-0415-001', taskName:'龙岗G94道路巡检', dept:'深圳交通局龙岗分局', scheduledAt:'2026-04-15 08:00', status:'IN_PROGRESS', progress:65, plannedRoute:[[114.246,22.723],[114.2505,22.7265],[114.2545,22.7242],[114.258,22.7278]] },
+      'FL-2026-0415-002': { id:'FL-2026-0415-002', taskName:'坪山河水质监测', dept:'深圳交通局坪山分局', scheduledAt:'2026-04-15 09:00', status:'IN_PROGRESS', progress:30, plannedRoute:[[114.30,22.69],[114.305,22.695],[114.31,22.692]] },
+      'FL-2026-0416-001': { id:'FL-2026-0416-001', taskName:'布吉电力设施巡检', dept:'深圳交通局龙岗分局', scheduledAt:'2026-04-16 10:00', status:'PENDING', progress:null, plannedRoute:[[114.12,22.61],[114.125,22.615],[114.13,22.612]] },
+      'FL-2026-0416-002': { id:'FL-2026-0416-002', taskName:'横岗水库巡检', dept:'深圳交通局龙岗分局', scheduledAt:'2026-04-16 14:00', status:'PENDING', progress:null, plannedRoute:[[114.20,22.65],[114.205,22.655],[114.21,22.652]] },
+      'FL-2026-0414-001': { id:'FL-2026-0414-001', taskName:'龙岗G94道路巡检', dept:'深圳交通局龙岗分局', scheduledAt:'2026-04-14 08:00', status:'COMPLETED', progress:100, plannedRoute:[[114.246,22.723],[114.2505,22.7265],[114.2545,22.7242],[114.258,22.7278]] },
+      'FL-2026-0413-001': { id:'FL-2026-0413-001', taskName:'坑梓片区巡检', dept:'深圳交通局坪山分局', scheduledAt:'2026-04-13 09:00', status:'COMPLETED', progress:100, plannedRoute:[[114.35,22.72],[114.355,22.725],[114.36,22.722]] }
+    };
+
+    const params = new URLSearchParams(location.search);
+    const f = flights[params.get('id')] || flights['FL-2026-0415-001'];
+
+    const sc = STATUS_COLORS[f.status], sb = STATUS_BGS[f.status], sl = STATUS_LABELS[f.status];
+    const showProgress = f.status !== 'PENDING';
+    const isFlying = f.status === 'IN_PROGRESS';
+    const isCompleted = f.status === 'COMPLETED';
+    const isPending = f.status === 'PENDING';
+
+    let actions = '';
+    if (isFlying) {
+      actions = `
+        <div class="action-card">
+          <div class="action-row" onclick="location.href='track.html?id=${f.id}'">
+            <span class="action-icon">🗺️</span><div class="action-text"><div class="action-name">查看航迹</div><div class="action-desc">规划航线 + 实时轨迹叠加</div></div><span class="action-arrow">›</span>
+          </div>
+          <div class="action-row" onclick="location.href='video_live.html?id=${f.id}'">
+            <span class="action-icon">🎥</span><div class="action-text"><div class="action-name">查看实时视频</div><div class="action-desc">实时画面 · 仿真</div></div><span class="action-arrow">›</span>
+          </div>
+        </div>`;
+    } else if (isPending) {
+      actions = `
+        <div class="action-card">
+          <div class="action-row" onclick="location.href='track.html?id=${f.id}'">
+            <span class="action-icon">🗺️</span><div class="action-text"><div class="action-name">查看航迹</div><div class="action-desc">仅展示规划航线，尚无实际轨迹</div></div><span class="action-arrow">›</span>
+          </div>
+        </div>`;
+    } else if (isCompleted) {
+      actions = `
+        <div class="action-card">
+          <div class="action-row" onclick="location.href='track.html?id=${f.id}'">
+            <span class="action-icon">🗺️</span><div class="action-text"><div class="action-name">查看航迹</div><div class="action-desc">规划航线 + 实际轨迹叠加</div></div><span class="action-arrow">›</span>
+          </div>
+          <div class="action-row" onclick="location.href='video_replay.html?id=${f.id}'">
+            <span class="action-icon">🎥</span><div class="action-text"><div class="action-name">查看视频回放</div><div class="action-desc">已归档历史视频</div></div><span class="action-arrow">›</span>
+          </div>
+        </div>`;
+    }
+
+    document.getElementById('page-content').innerHTML = `
+      <div class="card">
+        <div class="section-title">任务实例信息</div>
+        <div class="field-row"><span class="field-label">任务实例编号</span><span class="field-value">${f.id}</span></div>
+        <div class="field-row"><span class="field-label">归属任务</span><span class="field-value">${f.taskName}</span></div>
+        <div class="field-row"><span class="field-label">归属单位</span><span class="field-value">${f.dept}</span></div>
+        <div class="field-row"><span class="field-label">计划时间</span><span class="field-value">${f.scheduledAt}</span></div>
+        <div class="field-row">
+          <span class="field-label">当前状态</span>
+          <span class="field-value"><span class="status-tag" style="color:${sc};background:${sb}">${sl}</span>${showProgress?`<span style="font-size:12px;color:#8C8C8C;margin-left:8px">${f.progress}%</span>`:''}</span>
+        </div>
+        ${showProgress ? `<div style="padding:6px 0"><div class="progress-bar"><div class="progress-fill" style="width:${f.progress}%"></div></div><div style="text-align:right;font-size:12px;color:#1677FF;margin-top:3px">${f.progress}%</div></div>` : ''}
+      </div>
+      ${actions}
+    `;
+  </script>
+</body>
+</html>

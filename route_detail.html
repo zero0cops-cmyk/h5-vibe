@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+  <title>一网统飞 — 航线详情 · Vibe</title>
+  <link rel="stylesheet" href="vibe-common.css">
+  <style>
+    body { display: flex; flex-direction: column; }
+    .map-container { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 8px 8px 0; }
+    .map-pane { position: relative; flex: 1; min-height: 420px; overflow: hidden; background: #0b1525; border-radius: 8px; }
+    .fallback-map { position: absolute; inset: 0; background: radial-gradient(ellipse at center, #133761 0%, #0b1525 85%); }
+    .fallback-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.08) 1px, transparent 1px); background-size: 48px 48px; opacity: 0.22; }
+    .fallback-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+    .info-card { background: #fff; border-radius: 8px; border: 1px solid #F0F0F0; padding: 12px 16px; margin: 8px; flex-shrink: 0; }
+    .info-card .legend-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .legend-line { width: 32px; height: 3px; border-radius: 2px; }
+    .legend-label { font-size: 13px; color: #595959; }
+    .route-info { border-top: 1px solid #F0F0F0; padding-top: 10px; margin-top: 6px; }
+    .ri-id { font-size: 13px; font-weight: 600; color: #262626; }
+    .ri-area { font-size: 12px; color: #8C8C8C; margin-top: 2px; }
+    .ri-detail { display: flex; gap: 16px; margin-top: 6px; font-size: 12px; color: #595959; }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <button class="back-btn" onclick="history.back()">‹</button>
+    <div class="top-title">航线详情</div>
+    <div style="width:32px"></div>
+  </div>
+
+  <div class="map-container">
+    <div class="map-pane">
+      <div class="fallback-map">
+        <div class="fallback-grid"></div>
+        <svg class="fallback-svg" viewBox="0 0 390 420" id="fallback-svg"></svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="info-card">
+    <div class="legend-row">
+      <div class="legend-line" style="background:#1677FF;border-top:1px dashed #1677FF"></div>
+      <span class="legend-label">规划航线</span>
+    </div>
+    <div class="route-info">
+      <div class="ri-id" id="ri-id">—</div>
+      <div class="ri-detail" id="ri-detail"></div>
+    </div>
+  </div>
+
+  <script>
+    const routes = {
+      'ROUTE-2026-0415-001': { id:'ROUTE-2026-0415-001', flightArea:'龙岗G94高速K20-K25段', distance:'5km', duration:'2小时', areaSize:'-', coords:[[114.246,22.723],[114.2505,22.7265],[114.2545,22.7242],[114.258,22.7278]] },
+      'ROUTE-2026-0415-002': { id:'ROUTE-2026-0415-002', flightArea:'横岗水库南岸至大坝区域', distance:'-', duration:'3小时', areaSize:'1.2km²', coords:[[114.20,22.65],[114.202,22.67],[114.215,22.668],[114.213,22.653],[114.20,22.65]] },
+      'ROUTE-2026-0415-003': { id:'ROUTE-2026-0415-003', flightArea:'坪盐通道坪山出口至马峦山段', distance:'3.5km', duration:'1.5小时', areaSize:'-', coords:[[114.32,22.68],[114.325,22.682],[114.33,22.679],[114.335,22.683]] },
+      'ROUTE-2026-0414-001': { id:'ROUTE-2026-0414-001', flightArea:'平湖G107国道K5-K10段', distance:'5km', duration:'2小时', areaSize:'-', coords:[[114.12,22.61],[114.125,22.615],[114.13,22.612],[114.135,22.618]] },
+      'ROUTE-2026-0416-001': { id:'ROUTE-2026-0416-001', flightArea:'龙岗中心城周边建筑群', distance:'-', duration:'4小时', areaSize:'2.5km²', coords:[[114.24,22.72],[114.245,22.73],[114.26,22.728],[114.258,22.718],[114.24,22.72]] },
+      'ROUTE-2026-0408-001': { id:'ROUTE-2026-0408-001', flightArea:'坑梓片区河道及排水口', distance:'6km', duration:'2小时', areaSize:'-', coords:[[114.35,22.72],[114.352,22.722],[114.358,22.718],[114.36,22.725]] }
+    };
+
+    const params = new URLSearchParams(location.search);
+    const r = routes[params.get('id')] || routes['ROUTE-2026-0415-001'];
+
+    document.getElementById('ri-id').textContent = r.id;
+    let detailParts = [];
+    if (r.distance !== '-') detailParts.push('航线距离：' + r.distance);
+    if (r.duration !== '-') detailParts.push('预计时长：' + r.duration);
+    if (r.areaSize !== '-') detailParts.push('覆盖面积：' + r.areaSize);
+    document.getElementById('ri-detail').innerHTML = detailParts.map(d => `<span>${d}</span>`).join('');
+
+    function drawRoute() {
+      const svg = document.getElementById('fallback-svg');
+      const W = 390, H = 420;
+      const coords = r.coords;
+      if (!coords || coords.length < 2) return;
+      const lngs = coords.map(p=>p[0]), lats = coords.map(p=>p[1]);
+      const minLng = Math.min(...lngs), maxLng = Math.max(...lngs);
+      const minLat = Math.min(...lats), maxLat = Math.max(...lats);
+      const padX = 34, padY = 50;
+      const spanLng = Math.max(0.0001, maxLng-minLng), spanLat = Math.max(0.0001, maxLat-minLat);
+      const toSVG = ([lng,lat]) => [padX+((lng-minLng)/spanLng)*(W-padX*2), H-(padY+((lat-minLat)/spanLat)*(H-padY*2))];
+      const pts = coords.map(toSVG);
+      const [sx,sy] = pts[0], [ex,ey] = pts[pts.length-1];
+
+      svg.innerHTML = `
+        <polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#1677FF" stroke-width="3.6" stroke-dasharray="7,4" opacity="0.95"/>
+        <circle cx="${sx}" cy="${sy}" r="5" fill="#69b1ff"/>
+        <circle cx="${ex}" cy="${ey}" r="5" fill="#69b1ff"/>
+        <text x="${sx+8}" y="${sy-6}" font-size="10" fill="#b7e3ff">起点</text>
+        <text x="${ex+8}" y="${ey-6}" font-size="10" fill="#b7e3ff">终点</text>`;
+    }
+
+    drawRoute();
+  </script>
+</body>
+</html>

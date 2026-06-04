@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+  <title>一网统飞 — 任务 · Vibe</title>
+  <link rel="stylesheet" href="vibe-common.css">
+  <style>
+    .top-bar-wo { background: #fff; border-bottom: 1px solid #F0F0F0; padding: 14px 16px 0; position: sticky; top: 0; z-index: 100; }
+    .top-bar-wo .top-title { font-size: 18px; font-weight: 700; color: #262626; margin-bottom: 10px; text-align: left; }
+    .sub-tabs { display: flex; border-bottom: 2px solid #F0F0F0; }
+    .sub-tab { flex: 1; text-align: center; padding: 8px 0; font-size: 14px; color: #8C8C8C; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all 0.2s; }
+    .sub-tab.active { color: #1677FF; border-bottom-color: #1677FF; font-weight: 600; }
+    .flight-card { background: #fff; border-radius: 8px; padding: 12px 14px; margin-bottom: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); cursor: pointer; transition: transform 0.15s; }
+    .flight-card:active { transform: scale(0.99); }
+    .fc-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .fc-id { font-size: 13px; font-weight: 600; color: #262626; }
+    .fc-task { font-size: 14px; font-weight: 500; color: #262626; margin-bottom: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .fc-meta { font-size: 12px; color: #8C8C8C; display: flex; flex-direction: column; gap: 3px; }
+    .fc-meta-row { display: flex; align-items: center; gap: 4px; }
+    .progress-bar { height: 4px; background: #F0F0F0; border-radius: 2px; margin-top: 8px; overflow: hidden; }
+    .progress-fill { height: 100%; background: #1677FF; border-radius: 2px; transition: width 0.3s; }
+    .progress-text { font-size: 11px; color: #1677FF; text-align: right; margin-top: 2px; }
+  </style>
+</head>
+<body>
+  <div class="top-bar-wo">
+    <div class="top-title">任务</div>
+    <div class="sub-tabs">
+      <div class="sub-tab active" id="stab-fly" onclick="switchTab('fly')">执行中</div>
+      <div class="sub-tab" id="stab-plan" onclick="switchTab('plan')">待执行</div>
+      <div class="sub-tab" id="stab-done" onclick="switchTab('done')">已结束</div>
+    </div>
+  </div>
+
+  <div class="page-content" id="page-content"></div>
+
+  <nav class="bottom-nav">
+    <a class="nav-item" href="home.html"><span class="nav-icon">🏠</span><span class="nav-label">首页</span></a>
+    <a class="nav-item" href="workorder.html"><span class="nav-icon">📋</span><span class="nav-label">工单</span></a>
+    <a class="nav-item active" href="task.html"><span class="nav-icon">🚁</span><span class="nav-label">任务</span></a>
+    <a class="nav-item" href="mine.html"><span class="nav-icon"><span class="nav-icon-wrap">👤<span class="nav-badge-dot"></span></span></span><span class="nav-label">我的</span></a>
+  </nav>
+
+  <script>
+    const STATUS_LABELS = { PENDING:'待执行', IN_PROGRESS:'执行中', COMPLETED:'已完成', CANCELLED:'已取消' };
+    const STATUS_COLORS = { PENDING:'#FA8C16', IN_PROGRESS:'#1677FF', COMPLETED:'#52C41A', CANCELLED:'#8C8C8C' };
+    const STATUS_BGS = { PENDING:'#FFF7E6', IN_PROGRESS:'#E6F4FF', COMPLETED:'#F6FFED', CANCELLED:'#FAFAFA' };
+
+    const flights = [
+      { id:'FL-2026-0415-001', taskName:'龙岗G94道路巡检', dept:'深圳交通局龙岗分局', scheduledAt:'2026-04-15 08:00', status:'IN_PROGRESS', progress:65 },
+      { id:'FL-2026-0415-002', taskName:'坪山河水质监测', dept:'深圳交通局坪山分局', scheduledAt:'2026-04-15 09:00', status:'IN_PROGRESS', progress:30 },
+      { id:'FL-2026-0416-001', taskName:'布吉电力设施巡检', dept:'深圳交通局龙岗分局', scheduledAt:'2026-04-16 10:00', status:'PENDING', progress:null },
+      { id:'FL-2026-0416-002', taskName:'横岗水库巡检', dept:'深圳交通局龙岗分局', scheduledAt:'2026-04-16 14:00', status:'PENDING', progress:null },
+      { id:'FL-2026-0414-001', taskName:'龙岗G94道路巡检', dept:'深圳交通局龙岗分局', scheduledAt:'2026-04-14 08:00', status:'COMPLETED', progress:100 },
+      { id:'FL-2026-0413-001', taskName:'坑梓片区巡检', dept:'深圳交通局坪山分局', scheduledAt:'2026-04-13 09:00', status:'COMPLETED', progress:100 },
+      { id:'FL-2026-0412-001', taskName:'横岗水库巡检', dept:'深圳交通局龙岗分局', scheduledAt:'2026-04-12 14:00', status:'CANCELLED', progress:0 }
+    ];
+
+    let currentTab = 'fly';
+    const statusMap = { fly:'IN_PROGRESS', plan:'PENDING', done:['COMPLETED','CANCELLED'] };
+
+    function switchTab(tab) {
+      currentTab = tab;
+      ['fly','plan','done'].forEach(t => document.getElementById('stab-'+t).classList.toggle('active', t===tab));
+      renderList();
+    }
+
+    function renderList() {
+      const status = statusMap[currentTab];
+      const list = Array.isArray(status) ? flights.filter(f => status.includes(f.status)) : flights.filter(f => f.status === status);
+      const container = document.getElementById('page-content');
+
+      if (!list.length) {
+        const labels = { fly:'执行中', plan:'待执行', done:'已结束' };
+        container.innerHTML = `<div class="empty-state"><div class="empty-icon">🚁</div><p>暂无${labels[currentTab]}任务实例</p></div>`;
+        return;
+      }
+
+      container.innerHTML = list.map(f => `
+        <div class="flight-card" onclick="location.href='task_detail.html?id=${f.id}'">
+          <div class="fc-head">
+            <span class="fc-id">${f.id}</span>
+            <span class="status-tag" style="color:${STATUS_COLORS[f.status]};background:${STATUS_BGS[f.status]}">${STATUS_LABELS[f.status]}</span>
+          </div>
+          <div class="fc-task">${f.taskName}</div>
+          <div class="fc-meta">
+            <div class="fc-meta-row"><span>🏢</span><span>${f.dept}</span></div>
+            <div class="fc-meta-row"><span>🕐</span><span>${f.scheduledAt}</span></div>
+          </div>
+          ${f.status !== 'PENDING' && f.status !== 'CANCELLED' ? `
+            <div class="progress-bar"><div class="progress-fill" style="width:${f.progress}%"></div></div>
+            <div class="progress-text">${f.progress}%</div>` : ''}
+        </div>`).join('');
+    }
+
+    renderList();
+  </script>
+</body>
+</html>

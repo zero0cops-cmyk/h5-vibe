@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+  <title>一网统飞 — 任务派发 · Vibe</title>
+  <link rel="stylesheet" href="vibe-common.css">
+  <style>
+    .tabs { display: flex; background: #fff; border-bottom: 1px solid #F0F0F0; position: sticky; top: 0; z-index: 100; }
+    .tab { flex: 1; text-align: center; padding: 10px 0; font-size: 14px; color: #8C8C8C; cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.2s; }
+    .tab.active { color: #1677FF; border-bottom-color: #1677FF; font-weight: 600; }
+    .tab .badge { display: inline-block; background: #F5222D; color: #fff; font-size: 10px; min-width: 16px; height: 16px; border-radius: 8px; line-height: 16px; padding: 0 5px; margin-left: 4px; }
+
+    .card { background: #fff; border-radius: 8px; margin-bottom: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); cursor: pointer; transition: transform 0.15s; padding: 12px 14px; }
+    .card:active { transform: scale(0.99); }
+
+    .dc-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .dc-id { font-size: 13px; font-weight: 600; color: #262626; }
+    .dc-station { font-size: 14px; font-weight: 500; color: #262626; margin-bottom: 4px; }
+    .dc-meta { font-size: 12px; color: #8C8C8C; }
+    .dc-meta span { margin-right: 12px; }
+
+    .empty-state { display: flex; flex-direction: column; align-items: center; padding: 64px 24px; color: #8C8C8C; text-align: center; }
+    .empty-state .empty-icon { font-size: 48px; margin-bottom: 12px; }
+  </style>
+</head>
+<body>
+  <div class="top-bar" style="position:sticky">
+    <button class="back-btn" onclick="history.back()">‹</button>
+    <div class="top-title">任务派发</div>
+    <div style="width:32px"></div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" id="tab-pending" onclick="switchTab('pending')">待确认 <span class="badge" id="badge-pending">0</span></div>
+    <div class="tab" id="tab-history" onclick="switchTab('history')">派发记录</div>
+  </div>
+
+  <div class="page-content" id="page-content"></div>
+
+  <nav class="bottom-nav">
+    <a class="nav-item active" href="home.html"><span class="nav-icon">🏠</span><span class="nav-label">首页</span></a>
+    <a class="nav-item" href="workorder.html"><span class="nav-icon">📋</span><span class="nav-label">工单</span></a>
+    <a class="nav-item" href="task.html"><span class="nav-icon">🚁</span><span class="nav-label">任务</span></a>
+    <a class="nav-item" href="mine.html"><span class="nav-icon"><span class="nav-icon-wrap">👤<span class="nav-badge-dot"></span></span></span><span class="nav-label">我的</span></a>
+  </nav>
+
+  <script>
+    let currentTab = 'pending';
+
+    const STATUS_LABELS = { PENDING_CONFIRM:'待确认', CONFIRMED:'已确认', TERMINATED:'已终止' };
+    const STATUS_COLORS = { PENDING_CONFIRM:'#FA8C16', CONFIRMED:'#52C41A', TERMINATED:'#F5222D' };
+    const STATUS_BGS = { PENDING_CONFIRM:'#FFF7E6', CONFIRMED:'#F6FFED', TERMINATED:'#FFF1F0' };
+
+    const orders = [
+      { id:'ORD-2026-0415-001', requestId:'REQ-2026-0415-001', flightArea:'龙岗G94高速K20-K25段', amount:'¥12,000', scheduledAt:'2026-05-10 09:00', status:'PENDING_CONFIRM', createdAt:'2026-04-15 09:00', note:'' },
+      { id:'ORD-2026-0415-002', requestId:'REQ-2026-0415-002', flightArea:'横岗水库南岸至大坝区域', amount:'¥8,500', scheduledAt:'2026-04-20 09:00', status:'PENDING_CONFIRM', createdAt:'2026-04-15 09:45', note:'' },
+      { id:'ORD-2026-0415-003', requestId:'REQ-2026-0415-003', flightArea:'坪盐通道坪山出口至马峦山段', amount:'¥6,000', scheduledAt:'2026-04-18 09:00', status:'CONFIRMED', createdAt:'2026-04-15 10:30', confirmedAt:'2026-04-15 11:00', note:'' },
+      { id:'ORD-2026-0414-001', requestId:'REQ-2026-0413-001', flightArea:'平湖G107国道K5-K10段', amount:'¥9,800', scheduledAt:'2026-04-16 14:00', status:'CONFIRMED', createdAt:'2026-04-13 15:00', confirmedAt:'2026-04-13 16:00', note:'' },
+      { id:'ORD-2026-0416-001', requestId:'REQ-2026-0412-001', flightArea:'龙岗中心城周边建筑群', amount:'¥15,000', scheduledAt:'2026-04-22 09:00', status:'PENDING_CONFIRM', createdAt:'2026-04-12 11:30', note:'' },
+      { id:'ORD-2026-0408-001', requestId:'REQ-2026-0408-001', flightArea:'坑梓片区河道及排水口', amount:'¥7,200', scheduledAt:'2026-04-25 09:00', status:'TERMINATED', createdAt:'2026-04-08 16:00', confirmedAt:'2026-04-08 17:00', note:'资源不足，已终止' }
+    ];
+
+    function switchTab(tab) {
+      currentTab = tab;
+      document.getElementById('tab-pending').classList.toggle('active', tab==='pending');
+      document.getElementById('tab-history').classList.toggle('active', tab==='history');
+      renderList();
+    }
+
+    function renderList() {
+      const container = document.getElementById('page-content');
+      const list = currentTab === 'pending'
+        ? orders.filter(r => r.status === 'PENDING_CONFIRM')
+        : orders.filter(r => r.status === 'CONFIRMED');
+
+      document.getElementById('badge-pending').textContent = orders.filter(r => r.status === 'PENDING_CONFIRM').length;
+
+      if (!list.length) {
+        container.innerHTML = '<div class="empty-state"><div class="empty-icon">✅</div><p>'+(currentTab==='pending'?'暂无待确认的工单':'暂无派发记录')+'</p></div>';
+        return;
+      }
+
+      container.innerHTML = list.map(r => `<div class="card" onclick="location.href='dispatch_detail.html?id=${r.id}'">
+        <div class="dc-head"><span class="dc-id">${r.id}</span><span class="status-tag" style="color:${STATUS_COLORS[r.status]};background:${STATUS_BGS[r.status]}">${STATUS_LABELS[r.status]}</span></div>
+        <div class="dc-station">${r.flightArea}</div>
+        <div class="dc-meta"><span>${r.scheduledAt}</span></div>
+      </div>`).join('');
+    }
+
+    renderList();
+  </script>
+</body>
+</html>

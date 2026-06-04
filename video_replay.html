@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+  <title>一网统飞 — 视频回放 · Vibe</title>
+  <link rel="stylesheet" href="vibe-common.css">
+  <style>
+    body { display: flex; flex-direction: column; }
+    .video-container { position: relative; width: 100%; flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 8px 8px 0; }
+    .video-sim {
+      width: 100%; flex: 1; min-height: 220px; position: relative; overflow: hidden; border-radius: 8px;
+      background: linear-gradient(180deg, #1a1a2e 0%, #0a0a0a 100%);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .play-btn {
+      width: 64px; height: 64px; border-radius: 50%; background: rgba(255,255,255,0.2);
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+      font-size: 28px; transition: all 0.2s; border: 2px solid rgba(255,255,255,0.4);
+    }
+    .play-btn:active { background: rgba(255,255,255,0.3); }
+    .drone-icon2 { position: absolute; font-size: 48px; opacity: 0.15; }
+    .controls { background: #fff; margin: 8px 8px 0; padding: 12px 16px; border-radius: 8px; border: 1px solid #F0F0F0; flex-shrink: 0; }
+    .progress-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .progress-slider { flex: 1; height: 4px; background: #E8E8E8; border-radius: 2px; position: relative; cursor: pointer; }
+    .progress-played { height: 100%; background: #1677FF; border-radius: 2px; width: 0; transition: width 0.5s; }
+    .time-label { font-size: 11px; color: #8C8C8C; white-space: nowrap; }
+    .control-btns { display: flex; align-items: center; gap: 12px; justify-content: center; }
+    .ctrl-btn { background: none; border: none; color: #262626; cursor: pointer; font-size: 20px; padding: 4px; }
+    .info-bar { background: #fff; margin: 8px; padding: 12px 16px; border-radius: 8px; border: 1px solid #F0F0F0; flex-shrink: 0; }
+    .flight-id { font-size: 14px; font-weight: 600; color: #262626; }
+    .flight-task { font-size: 12px; color: #8C8C8C; margin-top: 3px; }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <button class="back-btn" onclick="history.back()">‹</button>
+    <div class="top-title">视频回放</div>
+    <div style="width:32px"></div>
+  </div>
+  <div class="video-container">
+    <div class="video-sim">
+      <div class="drone-icon2">🚁</div>
+      <div class="play-btn" id="play-btn" onclick="togglePlay()">▶</div>
+    </div>
+  </div>
+  <div class="controls">
+    <div class="progress-row">
+      <span class="time-label" id="time-current">00:00</span>
+      <div class="progress-slider" onclick="seekTo(event)">
+        <div class="progress-played" id="progress-bar"></div>
+      </div>
+      <span class="time-label" id="time-total">05:30</span>
+    </div>
+    <div class="control-btns">
+      <button class="ctrl-btn" onclick="seekRelative(-10)">⏮ 10s</button>
+      <button class="ctrl-btn" id="play-ctrl" onclick="togglePlay()">▶</button>
+      <button class="ctrl-btn" onclick="seekRelative(10)">10s ⏭</button>
+    </div>
+  </div>
+  <div class="info-bar">
+    <div class="flight-id">FL-2026-0415-003</div>
+    <div class="flight-task">平湖片区巡检 [已完成]</div>
+  </div>
+
+  <script>
+    const TOTAL = 330;
+    let current = 0, playing = false, timer = null;
+    function fmt(s) { const m = Math.floor(s/60), sec = s%60; return String(m).padStart(2,'0') + ':' + String(sec).padStart(2,'0'); }
+    function ui() {
+      document.getElementById('progress-bar').style.width = (current/TOTAL*100) + '%';
+      document.getElementById('time-current').textContent = fmt(Math.floor(current));
+      document.getElementById('play-btn').textContent = playing ? '⏸' : '▶';
+      document.getElementById('play-ctrl').textContent = playing ? '⏸' : '▶';
+    }
+    function togglePlay() {
+      playing = !playing;
+      if (playing) { timer = setInterval(() => { current = Math.min(TOTAL, current+1); if (current>=TOTAL) { playing=false; clearInterval(timer); } ui(); }, 1000); }
+      else clearInterval(timer);
+      ui();
+    }
+    function seekRelative(d) { current = Math.max(0, Math.min(TOTAL, current+d)); ui(); }
+    function seekTo(e) { const r = e.currentTarget.getBoundingClientRect(); current = (e.clientX - r.left) / r.width * TOTAL; ui(); }
+    ui();
+  </script>
+</body>
+</html>

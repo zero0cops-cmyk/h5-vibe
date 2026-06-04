@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+  <title>一网统飞 — 申报详情 · Vibe</title>
+  <link rel="stylesheet" href="vibe-common.css">
+  <style>
+    .status-tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 500; }
+    .resolve-card { background: #F6FFED; border: 1px solid #B7EB8F; border-radius: 8px; padding: 12px 14px; margin: 8px; }
+    .resolve-title { font-size: 13px; font-weight: 600; color: #52C41A; margin-bottom: 8px; }
+    .reject-card { background: #FFF2F0; border: 1px solid #FFA39E; border-radius: 8px; padding: 12px 14px; margin: 8px; }
+    .reject-title { font-size: 13px; font-weight: 600; color: #F5222D; margin-bottom: 8px; }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <button class="back-btn" onclick="history.back()">‹</button>
+    <div class="top-title">申报详情</div>
+    <div style="width:32px"></div>
+  </div>
+  <div class="page-content" id="page-content"></div>
+
+  <script>
+    const STATUS_LABELS = { SUBMITTED:'已提交', PROCESSING:'已受理', REJECTED:'已驳回' };
+    const STATUS_COLORS = { SUBMITTED:'#1677FF', PROCESSING:'#1677FF', REJECTED:'#F5222D' };
+    const STATUS_BGS = { SUBMITTED:'#E6F4FF', PROCESSING:'#E6F4FF', REJECTED:'#FFF1F0' };
+
+    const ORD_STATUS_LABELS = { PENDING_CONFIRM:'待确认', CONFIRMED:'已确认', TERMINATED:'已终止' };
+    const ORD_STATUS_COLORS = { PENDING_CONFIRM:'#FA8C16', CONFIRMED:'#52C41A', TERMINATED:'#F5222D' };
+    const ORD_STATUS_BGS = { PENDING_CONFIRM:'#FFF7E6', CONFIRMED:'#F6FFED', TERMINATED:'#FFF1F0' };
+
+    const requests = {
+      'REQ-2026-0415-001': { id:'REQ-2026-0415-001', flightArea:'龙岗G94高速K20-K25段', status:'PROCESSING', taskDesc:'申请对龙岗G94高速K20-K25段进行专项道路巡检，重点关注路面破损和护栏情况', timeDesc:'2026年5月10日至5月12日，每日上午9:00-11:00', deliverableDesc:'提供高清航拍照片及AI识别报告，重点标注破损位置坐标', acceptedAt:'2026-04-15 09:00', createdAt:'2026-04-15 08:30', orderId:'ORD-2026-0415-001', orderStatus:'PENDING_CONFIRM' },
+      'REQ-2026-0415-002': { id:'REQ-2026-0415-002', flightArea:'横岗水库南岸至大坝区域', status:'PROCESSING', taskDesc:'申请对横岗水库南岸及大坝进行汛前安全巡检，排查坝体裂缝和滑坡隐患', timeDesc:'2026年4月20日全天，上午9:00-12:00，下午14:00-17:00', deliverableDesc:'提供大坝及周边全景影像和AI识别隐患报告', acceptedAt:'2026-04-15 09:45', createdAt:'2026-04-15 09:15', orderId:'ORD-2026-0415-002', orderStatus:'PENDING_CONFIRM' },
+      'REQ-2026-0415-003': { id:'REQ-2026-0415-003', flightArea:'坪盐通道坪山出口至马峦山段', status:'PROCESSING', taskDesc:'申请对坪盐通道坪山出口至马峦山隧道段进行边坡监测巡检', timeDesc:'2026年4月18日上午9:00-12:00', deliverableDesc:'提供边坡高清正射影像及变形分析报告', acceptedAt:'2026-04-15 10:30', createdAt:'2026-04-15 10:00', orderId:'ORD-2026-0415-003', orderStatus:'CONFIRMED' },
+      'REQ-2026-0414-001': { id:'REQ-2026-0414-001', flightArea:'坪山河全段河道', status:'SUBMITTED', taskDesc:'申请对坪山河道进行水质监测专项巡检', timeDesc:'2026年4月20日上午', deliverableDesc:'提供河道全程视频及水质异常点坐标', acceptedAt:null, createdAt:'2026-04-14 16:00' },
+      'REQ-2026-0413-001': { id:'REQ-2026-0413-001', flightArea:'平湖G107国道K5-K10段', status:'PROCESSING', taskDesc:'申请对平湖G107国道K5至K10段进行道路病害巡检', timeDesc:'2026年4月16日至4月17日，每日下午14:00-16:00', deliverableDesc:'提供道路病害标注及分类统计报告', acceptedAt:'2026-04-13 15:00', createdAt:'2026-04-13 14:20', orderId:'ORD-2026-0414-001', orderStatus:'CONFIRMED' },
+      'REQ-2026-0412-001': { id:'REQ-2026-0412-001', flightArea:'龙岗中心城周边建筑群', status:'PROCESSING', taskDesc:'申请对龙岗中心城周边高层建筑进行外墙安全隐患排查', timeDesc:'2026年4月22日上午9:00-11:30', deliverableDesc:'提供建筑外立面高清影像及隐患标注', acceptedAt:'2026-04-12 11:30', createdAt:'2026-04-12 11:00', orderId:'ORD-2026-0416-001', orderStatus:'PENDING_CONFIRM' },
+      'REQ-2026-0410-001': { id:'REQ-2026-0410-001', flightArea:'布吉变电站周边区域', status:'REJECTED', taskDesc:'布吉变电站周边电力设施巡检', timeDesc:'2026年4月15日下午', deliverableDesc:'提供设备异常识别报告', acceptedAt:'2026-04-10 10:00', rejectNote:'当前时段无人机资源不足，请重新排期申报', createdAt:'2026-04-10 09:00' },
+      'REQ-2026-0408-001': { id:'REQ-2026-0408-001', flightArea:'坑梓片区河道及排水口', status:'PROCESSING', taskDesc:'申请对坑梓片区主要河道及排水口进行汛前排查', timeDesc:'2026年4月25日上午9:00-12:00', deliverableDesc:'提供河道排水口分布图及堵塞情况报告', acceptedAt:'2026-04-08 16:00', createdAt:'2026-04-08 15:30', orderId:'ORD-2026-0408-001', orderStatus:'TERMINATED' }
+    };
+
+    const params = new URLSearchParams(location.search);
+    const r = requests[params.get('id')] || requests['REQ-2026-0415-001'];
+
+    let extra = '';
+    if (r.status === 'REJECTED') {
+      extra = `<div class="reject-card"><div class="reject-title">❌ 已驳回</div>
+        <div class="field-row"><span class="field-label">驳回原因</span><span class="field-value">${r.rejectNote||'（未填写）'}</span></div></div>`;
+    }
+
+    let orderRow = '';
+    if (r.orderId) {
+      orderRow = `<div class="card"><div class="section-title">订单信息</div>
+        <div class="field-row"><span class="field-label">订单编号</span><span class="field-value"><a href="dispatch_detail.html?id=${r.orderId}" style="color:#1677FF">${r.orderId}</a></span></div>
+        <div class="field-row"><span class="field-label">订单状态</span><span class="field-value"><span class="status-tag" style="color:${ORD_STATUS_COLORS[r.orderStatus]};background:${ORD_STATUS_BGS[r.orderStatus]}">${ORD_STATUS_LABELS[r.orderStatus]}</span></span></div>
+      </div>`;
+    }
+
+    document.getElementById('page-content').innerHTML = `
+      <div class="card"><div class="section-title">申报信息</div>
+        <div class="field-row"><span class="field-label">申报编号</span><span class="field-value">${r.id}</span></div>
+        <div class="field-row"><span class="field-label">当前状态</span><span class="field-value"><span class="status-tag" style="color:${STATUS_COLORS[r.status]};background:${STATUS_BGS[r.status]}">${STATUS_LABELS[r.status]}</span>${r.acceptedAt?`<span style="font-size:11px;color:#8C8C8C;margin-left:8px">受理于 ${r.acceptedAt}</span>`:''}</span></div>
+        <div class="field-row"><span class="field-label">申报时间</span><span class="field-value">${r.createdAt}</span></div>
+        <div class="field-row"><span class="field-label">飞行区域</span><span class="field-value">${r.flightArea}</span></div>
+      </div>
+      <div class="card"><div class="section-title">申报内容</div>
+        <div class="field-row"><span class="field-label">任务描述</span><span class="field-value">${r.taskDesc}</span></div>
+        <div class="field-row"><span class="field-label">任务时间</span><span class="field-value">${r.timeDesc}</span></div>
+        <div class="field-row"><span class="field-label">成果要求</span><span class="field-value">${r.deliverableDesc}</span></div>
+      </div>
+      ${orderRow}
+      ${extra}
+    `;
+  </script>
+</body>
+</html>

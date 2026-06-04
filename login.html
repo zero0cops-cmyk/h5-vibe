@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+  <title>一网统飞 — 登录 · Vibe</title>
+  <link rel="stylesheet" href="vibe-common.css">
+  <style>
+    body {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: #F0F0F0;
+    }
+    .login-wrap { width: 100%; padding: 32px 24px; }
+    .logo-area { text-align: center; margin-bottom: 40px; }
+    .logo-icon { font-size: 52px; margin-bottom: 12px; display: block; }
+    .logo-title { font-size: 22px; font-weight: 700; color: #1677FF; margin-bottom: 4px; }
+    .logo-sub { font-size: 13px; color: #8C8C8C; }
+    .login-card {
+      background: #fff; border-radius: 12px; padding: 28px 24px;
+      box-shadow: 0 4px 20px rgba(22,119,255,0.12);
+    }
+    .form-title { font-size: 18px; font-weight: 600; color: #262626; margin-bottom: 24px; text-align: center; }
+    .form-input {
+      width: 100%; padding: 11px 14px; border: 1px solid #D9D9D9; border-radius: 6px;
+      font-size: 15px; color: #262626; outline: none; background: #FAFAFA; transition: border 0.2s;
+    }
+    .form-input:focus { border-color: #1677FF; background: #fff; }
+    .form-input.error { border-color: #F5222D; }
+    .err-msg { color: #F5222D; font-size: 12px; margin-top: 4px; display: none; }
+    .btn-login {
+      width: 100%; padding: 13px; background: #1677FF; color: #fff;
+      border: none; border-radius: 6px; font-size: 16px; font-weight: 600;
+      cursor: pointer; margin-top: 8px; transition: opacity 0.2s; letter-spacing: 2px;
+    }
+    .btn-login:active { opacity: 0.8; }
+    .hint-box { margin-top: 20px; background: #F0F5FF; border-radius: 8px; padding: 12px 14px; font-size: 12px; color: #1677FF; }
+    .hint-title { font-weight: 600; margin-bottom: 6px; }
+    .hint-box table { width: 100%; border-collapse: collapse; }
+    .hint-box td { padding: 2px 6px; }
+    .hint-box .td-key { color: #8C8C8C; }
+    .link-row { text-align: center; margin-top: 16px; font-size: 13px; }
+    .link-row a { color: #1677FF; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="login-wrap">
+    <div class="logo-area">
+      <span class="logo-icon">🚁</span>
+      <div class="logo-title">一网统飞</div>
+      <div class="logo-sub">粤政易移动端 · Vibe原型</div>
+    </div>
+
+    <div class="login-card">
+      <div class="form-title">账号登录</div>
+
+      <div class="form-item">
+        <label class="form-label">账号</label>
+        <input class="form-input" id="username" type="text" placeholder="请输入账号" autocomplete="off">
+        <div class="err-msg" id="username-err">请输入账号</div>
+      </div>
+
+      <div class="form-item">
+        <label class="form-label">密码</label>
+        <input class="form-input" id="password" type="password" placeholder="请输入密码">
+        <div class="err-msg" id="password-err">请输入密码</div>
+      </div>
+
+      <div class="err-msg" id="login-err" style="display:none;margin-bottom:8px;font-size:13px">账号或密码错误</div>
+
+      <button class="btn-login" onclick="doLogin()">登 录</button>
+
+      <div class="hint-box">
+        <div class="hint-title">📋 Vibe原型 · 任意账号密码即可进入</div>
+        <table>
+          <tr><td class="td-key">管理员</td><td>admin / 123456</td></tr>
+          <tr><td class="td-key">执行人员</td><td>executor / 123456</td></tr>
+        </table>
+        <div style="margin-top:8px;font-size:11px;color:#8C8C8C">运营/观察员请使用 PC Web</div>
+      </div>
+    </div>
+
+    <div class="link-row">
+      <a href="../pc/login.html">PC端登录 →</a>
+    </div>
+  </div>
+
+  <script>
+    function doLogin() {
+      const u = document.getElementById('username').value.trim();
+      const p = document.getElementById('password').value.trim();
+
+      document.getElementById('username-err').style.display = 'none';
+      document.getElementById('password-err').style.display = 'none';
+      document.getElementById('login-err').style.display = 'none';
+
+      if (!u) { document.getElementById('username-err').style.display = 'block'; return; }
+      if (!p) { document.getElementById('password-err').style.display = 'block'; return; }
+
+      const role = u === 'executor' ? 'EXECUTOR' : 'ADMIN';
+      const name = u === 'executor' ? '李四' : '张三';
+      localStorage.setItem('ywsf_session', JSON.stringify({
+        role, user: { id: role === 'ADMIN' ? 'U001' : 'U002', name, deptId: 'D001', dept: '龙岗区交通局' }
+      }));
+      location.replace('home.html');
+    }
+
+    document.addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+  </script>
+</body>
+</html>

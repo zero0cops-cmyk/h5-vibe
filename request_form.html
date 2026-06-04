@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+  <title>一网统飞 — 新增需求申报 · Vibe</title>
+  <link rel="stylesheet" href="vibe-common.css">
+  <style>
+    .bottom-bar { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 390px; background: #fff; border-top: 1px solid #F0F0F0; padding: 10px 16px; z-index: 1000; }
+    .err-msg { color: #F5222D; font-size: 12px; margin-top: 4px; display: none; }
+    .form-label.row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <button class="back-btn" onclick="history.back()">‹</button>
+    <div class="top-title">新增需求申报</div>
+    <div style="width:32px"></div>
+  </div>
+  <div class="page-content">
+    <div class="card">
+      <div class="form-item">
+        <div class="form-label row"><span>飞行区域 <span class="required">*</span></span><span class="char-count" id="cc-station">0/500</span></div>
+        <textarea id="f-station" rows="3" placeholder="请输入飞行区域（必填，最多500字）" maxlength="500" oninput="document.getElementById('cc-station').textContent=this.value.length+'/500'"></textarea>
+        <div class="err-msg" id="err-station">请填写飞行区域</div>
+      </div>
+      <div class="form-item">
+        <div class="form-label row"><span>任务描述 <span class="required">*</span></span><span class="char-count" id="cc-task">0/500</span></div>
+        <textarea id="f-task" rows="4" placeholder="描述本次飞行任务需求（必填，最多500字）" maxlength="500" oninput="document.getElementById('cc-task').textContent=this.value.length+'/500'"></textarea>
+        <div class="err-msg" id="err-task">请填写任务描述</div>
+      </div>
+      <div class="form-item">
+        <div class="form-label row"><span>任务时间 <span class="required">*</span></span><span class="char-count" id="cc-time">0/200</span></div>
+        <textarea id="f-time" rows="2" placeholder="描述希望执行的时间（必填，最多200字）" maxlength="200" oninput="document.getElementById('cc-time').textContent=this.value.length+'/200'"></textarea>
+        <div class="err-msg" id="err-time">请填写任务时间</div>
+      </div>
+      <div class="form-item">
+        <div class="form-label row"><span>成果要求 <span class="required">*</span></span><span class="char-count" id="cc-deliv">0/500</span></div>
+        <textarea id="f-deliv" rows="4" placeholder="描述期望的飞行成果（必填，最多500字）" maxlength="500" oninput="document.getElementById('cc-deliv').textContent=this.value.length+'/500'"></textarea>
+        <div class="err-msg" id="err-deliv">请填写成果要求</div>
+      </div>
+    </div>
+  </div>
+  <div class="bottom-bar">
+    <button class="btn-primary" onclick="doSubmit()">提交申报</button>
+  </div>
+
+  <script>
+    function doSubmit() {
+      ['err-station','err-task','err-time','err-deliv'].forEach(id => document.getElementById(id).style.display='none');
+      const station = document.getElementById('f-station').value;
+      const task = document.getElementById('f-task').value.trim();
+      const time = document.getElementById('f-time').value.trim();
+      const deliv = document.getElementById('f-deliv').value.trim();
+      let ok = true;
+      if (!station) { document.getElementById('err-station').style.display='block'; ok = false; }
+      if (!task) { document.getElementById('err-task').style.display='block'; ok = false; }
+      if (!time) { document.getElementById('err-time').style.display='block'; ok = false; }
+      if (!deliv) { document.getElementById('err-deliv').style.display='block'; ok = false; }
+      if (!ok) return;
+      alert('申报已提交（仿真）');
+      history.back();
+    }
+  </script>
+</body>
+</html>

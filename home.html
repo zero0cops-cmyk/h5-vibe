@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+  <title>一网统飞 — 首页 · Vibe</title>
+  <link rel="stylesheet" href="vibe-common.css">
+  <style>
+    .top-bar-home {
+      background: #1677FF; color: #fff; padding: 12px 16px;
+      display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 100;
+    }
+    .top-bar-home .title { font-size: 17px; font-weight: 700; }
+    .top-bar-home .user-info { font-size: 12px; opacity: 0.9; display: flex; align-items: center; gap: 6px; }
+    .role-badge { background: rgba(255,255,255,0.2); border-radius: 10px; padding: 2px 8px; font-size: 11px; }
+
+    .period-switch { background: #fff; padding: 8px 16px; display: flex; flex-wrap: wrap; gap: 8px; border-bottom: 1px solid #EBEEF5; }
+    .mode-group { display: flex; }
+    .mode-group .period-btn:first-child { border-radius: 4px 0 0 4px; }
+    .mode-group .period-btn:last-child { border-radius: 0 4px 4px 0; margin-left: -1px; }
+    .period-btn { height: 32px; padding: 0 16px; font-size: 13px; border: 1px solid #DCDFE6; background: #fff; color: #606266; cursor: pointer; font-family: inherit; }
+    .period-btn.active { background: #409EFF; color: #fff; border-color: #409EFF; position: relative; z-index: 1; }
+
+    .month-picker-wrap { position: relative; width: 100%; z-index: 200; }
+    .month-picker-panel { position: absolute; top: 38px; left: 0; width: 248px; background: #fff; border: 1px solid #E4E7ED; border-radius: 4px; box-shadow: 0 2px 12px rgba(0,0,0,0.12); padding: 16px; box-sizing: border-box; z-index: 201; }
+    .mp-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .mp-arrow { background: none; border: none; width: 28px; height: 28px; font-size: 18px; cursor: pointer; color: #606266; display: flex; align-items: center; justify-content: center; border-radius: 4px; font-family: inherit; }
+    .mp-arrow:hover { background: #F5F7FA; }
+    .mp-year { font-size: 15px; font-weight: 600; color: #303133; }
+    .mp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .mp-month { text-align: center; padding: 10px 0; border-radius: 4px; font-size: 13px; color: #606266; cursor: pointer; transition: background 0.2s; }
+    .mp-month:hover { background: #F5F7FA; }
+    .mp-month.active { background: #409EFF; color: #fff; }
+    .mp-month.disabled { color: #C0C4CC; cursor: not-allowed; }
+    .mp-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 199; background: transparent; }
+
+    .board-card { background: #fff; border-radius: 8px; margin: 8px; padding: 14px 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+    .board-header { display: flex; align-items: center; margin-bottom: 12px; }
+    .board-title { font-size: 15px; font-weight: 600; color: #262626; }
+    .board-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .board-grid-4 { grid-template-columns: repeat(4, 1fr); }
+    .stat-item { text-align: center; }
+    .stat-num { font-size: 22px; font-weight: 700; color: #1677FF; line-height: 1.2; display: block; font-variant-numeric: tabular-nums; }
+    .stat-num.orange { color: #FA8C16; }
+    .stat-num.green { color: #52C41A; }
+    .stat-num.purple { color: #722ED1; }
+    .stat-num.red { color: #F5222D; }
+    .stat-num.gray { color: #8C8C8C; }
+    .stat-label { font-size: 11px; color: #8C8C8C; margin-top: 2px; display: block; }
+
+    .entry-section { margin: 8px; }
+    .entry-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .entry-card {
+      background: #fff; border-radius: 8px; padding: 16px 12px;
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      text-decoration: none; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+      transition: transform 0.15s;
+    }
+    .entry-card:active { transform: scale(0.97); }
+    .entry-card .entry-icon { font-size: 28px; }
+    .entry-card .entry-name { font-size: 14px; color: #262626; font-weight: 500; }
+    .entry-card .entry-desc { font-size: 11px; color: #8C8C8C; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="top-bar-home">
+    <div class="title">一网统飞</div>
+    <div class="user-info">
+      <span id="user-name">张三</span>
+      <span class="role-badge" id="role-badge">交通局管理员</span>
+    </div>
+  </div>
+
+  <div class="page-content" style="padding:0">
+    <div class="period-switch">
+      <button class="period-btn active" id="btn-today" onclick="switchToday()">今日</button>
+      <button class="period-btn" id="btn-custom" onclick="switchCustom()">自定义</button>
+      <div class="month-picker-wrap" id="month-picker-wrap" style="display:none">
+        <div class="month-picker-panel" id="month-picker-panel" style="display:none">
+          <div class="mp-header">
+            <button class="mp-arrow" onclick="event.stopPropagation();mpChangeYear(-1)">‹</button>
+            <span class="mp-year" id="mp-year-display">2026</span>
+            <button class="mp-arrow" onclick="event.stopPropagation();mpChangeYear(1)">›</button>
+          </div>
+          <div class="mp-grid" id="mp-grid"></div>
+        </div>
+        <div class="mp-overlay" id="mp-overlay" style="display:none" onclick="closeMonthPicker()"></div>
+      </div>
+    </div>
+
+    <!-- 管理员视角看板 -->
+    <div id="boards-admin">
+      <div class="board-card">
+        <div class="board-header"><span class="board-title">飞行任务</span></div>
+        <div class="board-grid board-grid-4">
+          <div class="stat-item"><span class="stat-num" id="ft-total">3</span><span class="stat-label">全部</span></div>
+          <div class="stat-item"><span class="stat-num" id="ft-progress">1</span><span class="stat-label">执行中</span></div>
+          <div class="stat-item"><span class="stat-num" id="ft-pending">1</span><span class="stat-label">待执行</span></div>
+          <div class="stat-item"><span class="stat-num green" id="ft-completed">1</span><span class="stat-label">已完成</span></div>
+        </div>
+      </div>
+
+      <div class="board-card">
+        <div class="board-header"><span class="board-title">飞行成果</span></div>
+        <div class="board-grid board-grid-4">
+          <div class="stat-item"><span class="stat-num green">1</span><span class="stat-label">已完成</span></div>
+          <div class="stat-item"><span class="stat-num">12</span><span class="stat-label">照片</span></div>
+          <div class="stat-item"><span class="stat-num">1</span><span class="stat-label">视频</span></div>
+          <div class="stat-item"><span class="stat-num orange">4</span><span class="stat-label">异常</span></div>
+        </div>
+      </div>
+
+      <div class="board-card">
+        <div class="board-header"><span class="board-title">工单管理</span></div>
+        <div class="board-grid">
+          <div class="stat-item"><span class="stat-num">5</span><span class="stat-label">全部</span></div>
+          <div class="stat-item"><span class="stat-num orange">1</span><span class="stat-label">待指派</span></div>
+          <div class="stat-item"><span class="stat-num">1</span><span class="stat-label">已指派</span></div>
+          <div class="stat-item"><span class="stat-num">1</span><span class="stat-label">跟进中</span></div>
+          <div class="stat-item"><span class="stat-num purple">2</span><span class="stat-label">待复核</span></div>
+          <div class="stat-item"><span class="stat-num red">0</span><span class="stat-label">已打回</span></div>
+          <div class="stat-item"><span class="stat-num green">0</span><span class="stat-label">已完成</span></div>
+          <div class="stat-item"><span class="stat-num gray">0</span><span class="stat-label">已关闭</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 执行人员视角看板 -->
+    <div id="boards-executor" style="display:none">
+      <div class="board-card">
+        <div class="board-header"><span class="board-title">工单管理</span></div>
+        <div class="board-grid board-grid-4">
+          <div class="stat-item"><span class="stat-num orange">1</span><span class="stat-label">待跟进</span></div>
+          <div class="stat-item"><span class="stat-num">1</span><span class="stat-label">跟进中</span></div>
+          <div class="stat-item"><span class="stat-num purple">1</span><span class="stat-label">待复核</span></div>
+          <div class="stat-item"><span class="stat-num green">2</span><span class="stat-label">已完成</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="entry-section">
+      <div class="entry-grid">
+        <a class="entry-card" id="entry-req" href="request.html">
+          <span class="entry-icon">📝</span>
+          <span class="entry-name">需求申报</span>
+          <span class="entry-desc">申报飞行需求</span>
+        </a>
+        <a class="entry-card" id="entry-dispatch" href="dispatch.html">
+          <span class="entry-icon">📋</span>
+          <span class="entry-name">任务派发</span>
+          <span class="entry-desc">派发飞行任务</span>
+        </a>
+        <a class="entry-card" href="hazard.html">
+          <span class="entry-icon">⚠️</span>
+          <span class="entry-name">隐患上报</span>
+          <span class="entry-desc">上报现场隐患</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <nav class="bottom-nav">
+    <a class="nav-item active" href="home.html"><span class="nav-icon">🏠</span><span class="nav-label">首页</span></a>
+    <a class="nav-item" href="workorder.html"><span class="nav-icon">📋</span><span class="nav-label">工单</span></a>
+    <a class="nav-item" href="task.html"><span class="nav-icon">🚁</span><span class="nav-label">任务</span></a>
+    <a class="nav-item" href="mine.html"><span class="nav-icon"><span class="nav-icon-wrap">👤<span class="nav-badge-dot"></span></span></span><span class="nav-label">我的</span></a>
+  </nav>
+
+  <script>
+    const session = JSON.parse(localStorage.getItem('ywsf_session') || 'null');
+    const role = session ? session.role : 'ADMIN';
+
+    document.getElementById('user-name').textContent = session?.deptName || '龙岗区交通局';
+    document.getElementById('role-badge').textContent = role === 'ADMIN' ? '管理员' : '执行人员';
+
+    if (role === 'ADMIN') {
+      document.getElementById('boards-admin').style.display = 'block';
+      document.getElementById('boards-executor').style.display = 'none';
+      document.getElementById('entry-req').style.display = 'flex';
+      document.getElementById('entry-dispatch').style.display = 'flex';
+    } else {
+      document.getElementById('boards-admin').style.display = 'none';
+      document.getElementById('boards-executor').style.display = 'block';
+      document.getElementById('entry-req').style.display = 'none';
+      document.getElementById('entry-dispatch').style.display = 'none';
+    }
+
+    // 近6个月按月数据
+    const monthlyData = {
+      '2026-01': { flights: { total:8, inProgress:0, pending:0, completed:8 }, results: { completed:8, photos:56, videos:8, anomalies:12 }, workorders: { total:12, pendingAssign:0, assigned:0, inProgress:0, pendingReview:0, rejected:1, closed:11, cancelled:0 } },
+      '2026-02': { flights: { total:7, inProgress:0, pending:0, completed:7 }, results: { completed:7, photos:48, videos:7, anomalies:10 }, workorders: { total:10, pendingAssign:0, assigned:0, inProgress:0, pendingReview:0, rejected:0, closed:10, cancelled:0 } },
+      '2026-03': { flights: { total:9, inProgress:0, pending:0, completed:9 }, results: { completed:9, photos:62, videos:9, anomalies:15 }, workorders: { total:15, pendingAssign:0, assigned:0, inProgress:0, pendingReview:0, rejected:1, closed:14, cancelled:0 } },
+      '2026-04': { flights: { total:10, inProgress:0, pending:2, completed:8 }, results: { completed:8, photos:60, videos:8, anomalies:18 }, workorders: { total:18, pendingAssign:1, assigned:2, inProgress:1, pendingReview:3, rejected:0, closed:11, cancelled:0 } },
+      '2026-05': { flights: { total:8, inProgress:1, pending:1, completed:6 }, results: { completed:6, photos:42, videos:6, anomalies:14 }, workorders: { total:14, pendingAssign:1, assigned:1, inProgress:2, pendingReview:2, rejected:0, closed:8, cancelled:0 } },
+      '2026-06': { flights: { total:5, inProgress:2, pending:0, completed:3 }, results: { completed:3, photos:32, videos:3, anomalies:8 }, workorders: { total:12, pendingAssign:2, assigned:1, inProgress:1, pendingReview:4, rejected:0, closed:3, cancelled:1 } }
+    };
+    const monthKeys = Object.keys(monthlyData).sort();
+
+    const todayData = {
+      flights: { total: 3, inProgress: 1, pending: 1, completed: 1 },
+      results: { completed: 1, photos: 12, videos: 1, anomalies: 4 },
+      workorders: { total: 5, pendingAssign: 1, assigned: 1, inProgress: 1, pendingReview: 2, rejected: 0, closed: 0, cancelled: 0 }
+    };
+
+    function applyData(d) {
+      document.getElementById('ft-total').textContent = d.flights.total;
+      document.getElementById('ft-progress').textContent = d.flights.inProgress;
+      document.getElementById('ft-pending').textContent = d.flights.pending;
+      document.getElementById('ft-completed').textContent = d.flights.completed;
+    }
+
+    function switchToday() {
+      document.getElementById('btn-today').classList.add('active');
+      document.getElementById('btn-custom').classList.remove('active');
+      document.getElementById('btn-custom').textContent = '自定义';
+      document.getElementById('month-picker-wrap').style.display = 'none';
+      closeMonthPicker();
+      mpSelected = null;
+      applyData(todayData);
+    }
+
+    function switchCustom() {
+      document.getElementById('btn-today').classList.remove('active');
+      document.getElementById('btn-custom').classList.add('active');
+      const wrap = document.getElementById('month-picker-wrap');
+      if (wrap.style.display === 'block') {
+        closeMonthPicker();
+        return;
+      }
+      wrap.style.display = 'block';
+      document.getElementById('month-picker-panel').style.display = 'block';
+      document.getElementById('mp-overlay').style.display = 'block';
+      renderMonths();
+    }
+
+    // ── Element UI 风格月份选择器 ──
+    let mpYear = 2026;
+    let mpSelected = null;
+    function closeMonthPicker() {
+      document.getElementById('month-picker-wrap').style.display = 'none';
+      document.getElementById('month-picker-panel').style.display = 'none';
+      document.getElementById('mp-overlay').style.display = 'none';
+    }
+
+    function mpChangeYear(delta) {
+      mpYear += delta;
+      document.getElementById('mp-year-display').textContent = mpYear;
+      renderMonths();
+    }
+
+    function renderMonths() {
+      const grid = document.getElementById('mp-grid');
+      grid.innerHTML = Array.from({length:12}, (_, i) => {
+        const m = i + 1;
+        const key = mpYear + '-' + String(m).padStart(2, '0');
+        const hasData = !!monthlyData[key];
+        const active = key === mpSelected;
+        const cls = 'mp-month' + (active ? ' active' : '') + (!hasData ? ' disabled' : '');
+        const click = hasData ? `selectMonthFromPicker('${key}')` : '';
+        return `<div class="${cls}" onclick="${click}">${m}月</div>`;
+      }).join('');
+    }
+
+    function selectMonthFromPicker(val) {
+      mpSelected = val;
+      const m = parseInt(val.split('-')[1]);
+      document.getElementById('btn-custom').textContent = mpYear + '年' + m + '月';
+      closeMonthPicker();
+      document.getElementById('btn-today').classList.remove('active');
+      const d = monthlyData[val];
+      if (d) applyData(d);
+    }
+
+    // 初始化：默认显示今日
+    applyData(todayData);
+  </script>
+</body>
+</html>

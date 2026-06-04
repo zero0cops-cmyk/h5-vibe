@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+  <title>一网统飞 — 需求申报 · Vibe</title>
+  <link rel="stylesheet" href="vibe-common.css">
+  <style>
+    .filter-row { display: flex; gap: 8px; margin-bottom: 8px; }
+    .filter-row select { flex: 1; padding: 7px 10px; border: 1px solid #D9D9D9; border-radius: 4px; font-size: 13px; outline: none; background: #fff; }
+    .req-card { background: #fff; border-radius: 8px; padding: 12px 14px; margin-bottom: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); cursor: pointer; transition: transform 0.15s; }
+    .req-card:active { transform: scale(0.99); }
+    .rc-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .rc-id { font-size: 13px; font-weight: 600; color: #262626; }
+    .status-tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; }
+    .rc-station { font-size: 14px; font-weight: 500; color: #262626; margin-bottom: 4px; }
+    .rc-time { font-size: 12px; color: #8C8C8C; }
+    .fab { position: fixed; bottom: 24px; right: max(16px, calc((100vw - 390px) / 2 + 16px)); width: 48px; height: 48px; border-radius: 50%; background: #1677FF; color: #fff; border: none; cursor: pointer; font-size: 24px; box-shadow: 0 3px 12px rgba(22,119,255,0.4); display: flex; align-items: center; justify-content: center; z-index: 500; }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <button class="back-btn" onclick="history.back()">‹</button>
+    <div class="top-title">需求申报</div>
+    <div style="width:32px"></div>
+  </div>
+  <div class="page-content">
+    <div class="filter-row">
+      <select id="f-date">
+        <option value="">全部时间</option>
+        <option value="today">今日</option>
+        <option value="week">本周</option>
+      </select>
+      <select id="f-status">
+        <option value="">全部状态</option>
+        <option value="SUBMITTED">已提交</option>
+        <option value="PROCESSING">已受理</option>
+        <option value="REJECTED">已驳回</option>
+      </select>
+    </div>
+    <div id="req-list"></div>
+  </div>
+  <a class="fab" href="request_form.html">+</a>
+
+  <script>
+    const STATUS_LABELS = { SUBMITTED:'已提交', PROCESSING:'已受理', REJECTED:'已驳回' };
+    const STATUS_COLORS = { SUBMITTED:'#1677FF', PROCESSING:'#1677FF', REJECTED:'#F5222D' };
+    const STATUS_BGS = { SUBMITTED:'#E6F4FF', PROCESSING:'#E6F4FF', REJECTED:'#FFF1F0' };
+
+    const ORDER_LABELS = { PENDING_CONFIRM:'待确认', CONFIRMED:'已确认', TERMINATED:'已终止' };
+    const ORDER_COLORS = { PENDING_CONFIRM:'#FA8C16', CONFIRMED:'#52C41A', TERMINATED:'#F5222D' };
+
+    const requests = [
+      { id:'REQ-2026-0415-001', flightArea:'龙岗G94高速K20-K25段', status:'PROCESSING', createdAt:'2026-04-15 08:30', orderStatus:'PENDING_CONFIRM' },
+      { id:'REQ-2026-0415-002', flightArea:'横岗水库南岸至大坝区域', status:'PROCESSING', createdAt:'2026-04-15 09:15', orderStatus:'PENDING_CONFIRM' },
+      { id:'REQ-2026-0415-003', flightArea:'坪盐通道坪山出口至马峦山段', status:'PROCESSING', createdAt:'2026-04-15 10:00', orderStatus:'CONFIRMED' },
+      { id:'REQ-2026-0414-001', flightArea:'坪山河全段河道', status:'SUBMITTED', createdAt:'2026-04-14 16:00' },
+      { id:'REQ-2026-0413-001', flightArea:'平湖G107国道K5-K10段', status:'PROCESSING', createdAt:'2026-04-13 14:20', orderStatus:'CONFIRMED' },
+      { id:'REQ-2026-0412-001', flightArea:'龙岗中心城周边建筑群', status:'PROCESSING', createdAt:'2026-04-12 11:00', orderStatus:'PENDING_CONFIRM' },
+      { id:'REQ-2026-0410-001', flightArea:'布吉变电站周边区域', status:'REJECTED', createdAt:'2026-04-10 09:00' },
+      { id:'REQ-2026-0408-001', flightArea:'坑梓片区河道及排水口', status:'PROCESSING', createdAt:'2026-04-08 15:30', orderStatus:'TERMINATED' }
+    ];
+
+    function renderList() {
+      let list = [...requests];
+      const container = document.getElementById('req-list');
+      if (!list.length) { container.innerHTML = '<div class="empty-state"><div class="empty-icon">📝</div><p>暂无申报记录</p></div>'; return; }
+      container.innerHTML = list.map(r => `<div class="req-card" onclick="location.href='request_detail.html?id=${r.id}'">
+        <div class="rc-head"><span class="rc-id">${r.id}</span><span class="status-tag" style="color:${STATUS_COLORS[r.status]};background:${STATUS_BGS[r.status]}">${STATUS_LABELS[r.status]}</span></div>
+        <div class="rc-station">${r.flightArea}</div>
+        <div class="rc-time">${r.createdAt}</div>
+      </div>`).join('');
+    }
+
+    renderList();
+  </script>
+</body>
+</html>

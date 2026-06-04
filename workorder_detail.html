@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+  <title>一网统飞 — 工单详情 · Vibe</title>
+  <link rel="stylesheet" href="vibe-common.css">
+  <style>
+    .map-area { background: linear-gradient(135deg, #E6F4FF 0%, #BAE0FF 100%); height: 160px; position: relative; overflow: hidden; }
+    .map-placeholder { display: flex; align-items: center; justify-content: center; height: 100%; flex-direction: column; gap: 8px; }
+    .map-points { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
+    .map-point { background: rgba(255,255,255,0.9); border-radius: 16px; padding: 4px 10px; font-size: 12px; cursor: pointer; border: 2px solid transparent; transition: all 0.2s; }
+    .map-point.selected { border-color: #1677FF; background: #E6F4FF; }
+    .map-label { font-size: 12px; color: #1677FF; font-weight: 500; }
+    .nav-to-btn { position: absolute; bottom: 10px; right: 12px; background: #1677FF; color: #fff; border: none; border-radius: 14px; padding: 4px 12px; font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 4px; }
+
+    .anomaly-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .anomaly-item { border: 1px solid #F0F0F0; border-radius: 8px; margin-bottom: 10px; overflow: visible; }
+    .anomaly-head { padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; background: #FAFAFA; }
+    .anomaly-head-left { display: flex; flex-direction: column; gap: 3px; }
+    .anomaly-title { font-size: 14px; font-weight: 600; color: #262626; }
+    .anomaly-subtitle { font-size: 12px; color: #8C8C8C; }
+    .anomaly-conf { font-size: 12px; color: #1677FF; }
+    .anomaly-body { padding: 10px 12px; background: #fff; }
+
+    .anomaly-img-thumb { width: 100%; height: 150px; border-radius: 6px; overflow: hidden; position: relative; cursor: pointer; margin-bottom: 8px; border: 1px solid #E8E8E8; transition: opacity 0.15s; }
+    .anomaly-img-thumb:active { opacity: 0.85; }
+    .anomaly-img-inner { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+    .anomaly-img-icon { font-size: 42px; line-height: 1; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3)); }
+    .anomaly-img-label { font-size: 14px; font-weight: 600; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,0.6); }
+    .anomaly-img-addr { font-size: 11px; color: rgba(255,255,255,0.85); text-shadow: 0 1px 3px rgba(0,0,0,0.5); }
+    .anomaly-img-tag { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.55); color: #fff; padding: 2px 8px; border-radius: 10px; font-size: 11px; }
+
+    .anomaly-preview-mask { position: fixed; inset: 0; background: rgba(0,0,0,0.88); z-index: 10002; display: none; align-items: center; justify-content: center; flex-direction: column; }
+    .anomaly-preview-mask.show { display: flex; }
+    .anomaly-preview-img { width: min(340px, 90vw); height: 260px; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .anomaly-preview-icon { font-size: 88px; line-height: 1; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.3)); }
+    .anomaly-preview-info { color: rgba(255,255,255,0.9); margin-top: 14px; font-size: 14px; text-align: center; line-height: 1.8; }
+    .anomaly-preview-close { position: absolute; top: 16px; right: 16px; background: none; border: none; color: #fff; font-size: 28px; cursor: pointer; z-index: 1; }
+
+    .gps-confirm-area { padding: 10px; background: #F0F5FF; border-radius: 6px; margin-bottom: 10px; }
+    .gps-confirm-area.confirmed { background: #F6FFED; }
+    .gps-status { font-size: 13px; color: #8C8C8C; display: flex; align-items: center; gap: 6px; }
+    .gps-status.confirmed { color: #52C41A; }
+
+    .upload-area { margin-top: 8px; }
+    .upload-title { font-size: 13px; font-weight: 500; color: #262626; margin-bottom: 8px; }
+    .upload-note-readonly { margin-top: 8px; padding: 8px 10px; border-radius: 4px; background: #FAFAFA; border: 1px solid #F0F0F0; font-size: 12px; color: #595959; line-height: 1.6; }
+    .photo-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .photo-thumb { width: 64px; height: 64px; border-radius: 4px; overflow: hidden; border: 1px solid #D9D9D9; position: relative; cursor: pointer; }
+    .photo-thumb .del-btn { position: absolute; top: 2px; right: 2px; width: 16px; height: 16px; background: rgba(0,0,0,0.5); color: #fff; border-radius: 50%; border: none; cursor: pointer; font-size: 10px; display: flex; align-items: center; justify-content: center; }
+    .add-photo { width: 64px; height: 64px; border: 1px dashed #D9D9D9; border-radius: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; gap: 2px; color: #8C8C8C; font-size: 11px; }
+    .add-photo:hover { border-color: #1677FF; color: #1677FF; }
+    .add-photo .add-icon { font-size: 20px; }
+    .note-input { width: 100%; padding: 7px 10px; border: 1px solid #D9D9D9; border-radius: 4px; font-size: 13px; resize: vertical; min-height: 60px; font-family: inherit; outline: none; }
+    .note-input:focus { border-color: #1677FF; }
+    .char-count { text-align: right; font-size: 11px; color: #BFBFBF; margin-top: 2px; }
+
+    .photo-preview-mask { position: fixed; inset: 0; background: rgba(0,0,0,0.65); display: none; align-items: center; justify-content: center; z-index: 10001; padding: 20px; }
+    .photo-preview-mask.show { display: flex; }
+    .photo-preview-box { width: min(320px, 100%); background: #fff; border-radius: 8px; overflow: hidden; }
+    .photo-preview-img { height: 240px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: linear-gradient(135deg,#cfe7ff,#91caff); color: #1d39c4; }
+    .photo-preview-icon { font-size: 72px; line-height: 1; }
+    .photo-preview-name { margin-top: 8px; font-size: 12px; color: #1f1f1f; padding: 0 10px; text-align: center; word-break: break-all; }
+    .photo-preview-actions { display: flex; justify-content: flex-end; padding: 10px 12px; border-top: 1px solid #F0F0F0; }
+
+    .bottom-bar { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 390px; background: #fff; border-top: 1px solid #F0F0F0; padding: 10px 16px; display: flex; gap: 8px; z-index: 1000; }
+    .btn-primary:disabled { background: #D9D9D9; color: #BFBFBF; cursor: not-allowed; }
+    .btn-primary:not(:disabled):active { opacity: 0.8; }
+    .btn-danger { flex: 1; padding: 10px; background: #fff; color: #F5222D; border: 1px solid #F5222D; border-radius: 4px; font-size: 15px; font-weight: 500; cursor: pointer; }
+    .btn-default { flex: 1; padding: 10px; background: #fff; color: #595959; border: 1px solid #D9D9D9; border-radius: 4px; font-size: 15px; cursor: pointer; }
+    .disabled-tip { font-size: 11px; color: #8C8C8C; text-align: center; margin-top: 4px; }
+
+    .sim-modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 9000; display: flex; align-items: center; justify-content: center; }
+    .sim-modal { background: #fff; border-radius: 8px; padding: 24px 20px; width: 300px; max-width: 90vw; }
+    .sim-modal h3 { margin: 0 0 12px; font-size: 16px; color: #000000d9; }
+    .sim-modal p { margin: 0 0 20px; font-size: 14px; color: #00000073; line-height: 1.6; }
+    .modal-btns { display: flex; gap: 8px; justify-content: flex-end; }
+    .modal-btns button { padding: 6px 16px; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .btn-modal-cancel { background: #fff; border: 1px solid #d9d9d9; color: #595959; }
+    .btn-modal-confirm { background: #1677FF; color: #fff; border: none; }
+    .btn-modal-danger { background: #F5222D; color: #fff; border: none; }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <button class="back-btn" onclick="history.back()">‹</button>
+    <div class="top-title">工单详情</div>
+    <div style="width:32px"></div>
+  </div>
+
+  <div class="page-content" id="page-content" style="padding-bottom:80px"></div>
+  <div id="bottom-bar"></div>
+
+  <div class="photo-preview-mask" id="photo-preview-mask" onclick="closePhotoPreview()">
+    <div class="photo-preview-box" onclick="event.stopPropagation()">
+      <div class="photo-preview-img"><div class="photo-preview-icon">📷</div><div class="photo-preview-name" id="photo-preview-name"></div></div>
+      <div class="photo-preview-actions"><button class="btn-primary" style="padding:6px 14px;font-size:13px" onclick="closePhotoPreview()">关闭</button></div>
+    </div>
+  </div>
+
+  <div class="anomaly-preview-mask" id="anomaly-preview-mask" onclick="closeAnomalyPreview()">
+    <button class="anomaly-preview-close" onclick="closeAnomalyPreview()">×</button>
+    <div class="anomaly-preview-img" id="anomaly-preview-img" onclick="event.stopPropagation()"></div>
+    <div class="anomaly-preview-info" id="anomaly-preview-info"></div>
+  </div>
+
+  <script>
+    const STATUS_LABELS = { PENDING_ASSIGN:'待指派', ASSIGNED:'已指派', IN_PROGRESS:'跟进中', PENDING_REVIEW:'待复核', REJECTED:'已打回', CLOSED:'已完成', CANCELLED:'已关闭' };
+    const STATUS_COLORS = { PENDING_ASSIGN:'#FA8C16', ASSIGNED:'#1677FF', IN_PROGRESS:'#1677FF', PENDING_REVIEW:'#722ED1', REJECTED:'#F5222D', CLOSED:'#52C41A', CANCELLED:'#8C8C8C' };
+    const STATUS_BGS = { PENDING_ASSIGN:'#FFF7E6', ASSIGNED:'#E6F4FF', IN_PROGRESS:'#E6F4FF', PENDING_REVIEW:'#F9F0FF', REJECTED:'#FFF1F0', CLOSED:'#F6FFED', CANCELLED:'#FAFAFA' };
+
+    const anomalyImgStyles = {
+      '路面破损': { gradient: 'linear-gradient(135deg, #8B7355 0%, #A0522D 40%, #C4A46C 100%)', icon: '🛣️' },
+      '护栏损坏': { gradient: 'linear-gradient(135deg, #6B6B6B 0%, #909090 40%, #B8B8B8 100%)', icon: '🚧' },
+      '水质异常': { gradient: 'linear-gradient(135deg, #1C6EA4 0%, #2196F3 40%, #64B5F6 100%)', icon: '🌊' },
+      '设备异常': { gradient: 'linear-gradient(135deg, #8B4513 0%, #D2691E 40%, #E8A84C 100%)', icon: '⚙️' },
+      '管道渗漏': { gradient: 'linear-gradient(135deg, #2C3E50 0%, #546E7A 40%, #78909C 100%)', icon: '🔧' }
+    };
+
+    const workorders = {
+      'WO-2026-0415-001': {
+        id:'WO-2026-0415-001', taskName:'龙岗G94巡检任务', stationAddr:'龙岗G94 K22+400', dept:'深圳交通局龙岗分局', deptId:'D001',
+        status:'PENDING_REVIEW', assigneeName:'李四', assigneeId:'U003',
+        createdAt:'2026-04-15 07:00', dispatchedAt:'2026-04-15 07:30',
+        eventIds:['EVT-2026-0415-001'],
+        anomalyMedia: [
+          { id:'MED-001', eventId:'EVT-2026-0415-001', type:'路面破损', addr:'龙岗G94 K22+350', confidence:0.92, gpsConfirmedAt:'2026-04-15 08:15', sitePhotos:['sim_photo_1.jpg'], siteNote:'路面裂缝长约2m，宽约5cm' },
+          { id:'MED-002', eventId:'EVT-2026-0415-001', type:'路面破损', addr:'龙岗G94 K22+450', confidence:0.88, gpsConfirmedAt:null, sitePhotos:[], siteNote:'' }
+        ]
+      },
+      'WO-2026-0415-002': {
+        id:'WO-2026-0415-002', taskName:'坪山河道巡检任务', stationAddr:'坪山河 K5+200', dept:'深圳交通局坪山分局', deptId:'D002',
+        status:'PENDING_ASSIGN', assigneeName:null, assigneeId:null,
+        createdAt:'2026-04-14 16:20', dispatchedAt:null,
+        eventIds:['EVT-2026-0414-002'],
+        anomalyMedia: [
+          { id:'MED-003', eventId:'EVT-2026-0414-002', type:'水质异常', addr:'坪山河 K5+150', confidence:0.85, gpsConfirmedAt:null, sitePhotos:[], siteNote:'' }
+        ]
+      }
+    };
+
+    const params = new URLSearchParams(location.search);
+    let wo = workorders[params.get('id')] || workorders['WO-2026-0415-001'];
+    let localWo = JSON.parse(JSON.stringify(wo));
+    let selectedPoint = 0;
+    let localPhotos = {};
+    let localNotes = {};
+
+    localWo.anomalyMedia.forEach(m => {
+      localPhotos[m.id] = m.sitePhotos && m.sitePhotos.length ? [...m.sitePhotos] : [];
+      localNotes[m.id] = m.siteNote || '';
+    });
+
+    function render() {
+      const w = localWo;
+      const sc = STATUS_COLORS[w.status], sb = STATUS_BGS[w.status], sl = STATUS_LABELS[w.status];
+
+      const mapPoints = w.anomalyMedia.map((m, i) =>
+        `<span class="map-point ${selectedPoint===i?'selected':''}" onclick="selectPoint(${i})">📍 异常${i+1}·${m.type}</span>`
+      ).join('');
+
+      const cancelRow = w.status === 'CANCELLED' ? `<div class="field-row"><span class="field-label">关闭原因</span><span class="field-value" style="color:#F5222D">${w.closeReason||'—'}</span></div>` : '';
+
+      const eventMap = new Map();
+      w.anomalyMedia.forEach((m, i) => {
+        const eid = m.eventId || 'EVT-UNKNOWN';
+        if (!eventMap.has(eid)) eventMap.set(eid, []);
+        eventMap.get(eid).push({ media: m, idx: i });
+      });
+
+      const anomalyItems = [...eventMap.entries()].map(([eventId, items], evtIdx) => {
+        const first = items[0].media;
+        const mediaItems = items.map(({ media: m, idx: i }, mi) => {
+          const gpsConfirmed = !!m.gpsConfirmedAt;
+          const photos = localPhotos[m.id] || [];
+          const note = localNotes[m.id] || '';
+          const style = anomalyImgStyles[m.type] || { gradient: 'linear-gradient(135deg, #4A5568 0%, #667eea 100%)', icon: '📷' };
+
+          return `
+            <div style="border-top:1px solid #F0F0F0;padding-top:10px;${mi===0?'border-top:none;padding-top:0':''}">
+              <div class="anomaly-img-thumb" onclick="openAnomalyPreview('${m.id}','${m.type}','${m.addr}','${style.gradient}','${style.icon}',${Math.round(m.confidence*100)})">
+                <div class="anomaly-img-inner" style="background:${style.gradient}">
+                  <span class="anomaly-img-icon">${style.icon}</span>
+                  <span class="anomaly-img-label">${m.type}</span>
+                  <span class="anomaly-img-addr">📍 ${m.addr}</span>
+                </div>
+                <span class="anomaly-img-tag">${Math.round(m.confidence*100)}%</span>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                <span class="anomaly-subtitle">📍 ${m.addr}</span>
+                <span style="font-size:12px;color:${gpsConfirmed?'#52C41A':'#FA8C16'}">${gpsConfirmed?'✅ 已到达':'⏳ 待到达'}</span>
+              </div>
+              <div class="gps-confirm-area ${gpsConfirmed?'confirmed':''}">
+                <div class="gps-status ${gpsConfirmed?'confirmed':''}">${gpsConfirmed ? '✅ 已确认到达' : '⏳ 请前往该地点确认到达'}</div>
+              </div>
+              ${gpsConfirmed ? `
+              <div class="upload-area">
+                <div class="upload-title">现场材料</div>
+                <div class="photo-grid" id="photos-${m.id}">
+                  ${photos.map((p,pi) => `<div class="photo-thumb" onclick="openPhotoPreview('${m.id}',${pi})" title="点击查看大图"><div style="width:100%;height:100%;background:linear-gradient(135deg,#e0f0ff,#bae0ff);display:flex;align-items:center;justify-content:center;font-size:20px">📷</div><button class="del-btn" onclick="event.stopPropagation();removePhoto('${m.id}',${pi})">×</button></div>`).join('')}
+                  <div class="add-photo" onclick="addPhoto('${m.id}')"><span class="add-icon">+</span><span>添加照片</span></div>
+                </div>
+                ${photos.length===0?'<div style="font-size:12px;color:#F5222D;margin-bottom:6px">请至少上传1张现场照片</div>':''}
+                <textarea class="note-input" id="note-${m.id}" placeholder="现场说明（选填，最多500字）" oninput="updateNote('${m.id}',this.value)" maxlength="500">${note}</textarea>
+                <div class="char-count" id="cc-${m.id}">${note.length}/500</div>
+              </div>` : ''}
+            </div>`;
+        }).join('');
+
+        return `
+          <div class="anomaly-item">
+            <div class="anomaly-head" onclick="toggleAnomaly('event-body-${evtIdx}')">
+              <div class="anomaly-head-left">
+                <span class="anomaly-title">异常线索${evtIdx+1}：${first.type}</span>
+                <span class="anomaly-subtitle">${eventId} · ${items.length}个原子素材</span>
+              </div>
+              <div style="text-align:right">
+                <div class="anomaly-conf">置信度 ${Math.round(first.confidence*100)}%</div>
+                <span style="font-size:12px;color:#8C8C8C;display:block">${items.length}个原子素材 ▾</span>
+              </div>
+            </div>
+            <div class="anomaly-body" id="event-body-${evtIdx}" style="${evtIdx===0?'':'display:none'}">${mediaItems}</div>
+          </div>`;
+      }).join('');
+
+      document.getElementById('page-content').innerHTML = `
+        <div class="map-area">
+          <div class="map-placeholder"><span class="map-label">仿真地图 · 异常点分布</span><div class="map-points">${mapPoints}</div></div>
+          <button class="nav-to-btn" onclick="alert('导航仿真：已启动到达 '+localWo.anomalyMedia[selectedPoint]?.addr)">📍 导航前往</button>
+        </div>
+        <div class="card"><div class="section-title">工单信息</div>
+          <div class="field-row"><span class="field-label">工单编号</span><span class="field-value">${w.id}</span></div>
+          <div class="field-row"><span class="field-label">来源任务</span><span class="field-value">${w.taskName}</span></div>
+          <div class="field-row"><span class="field-label">任务站点</span><span class="field-value">${w.stationAddr}</span></div>
+          <div class="field-row"><span class="field-label">归属单位</span><span class="field-value">${w.dept}</span></div>
+          <div class="field-row"><span class="field-label">指派执行人</span><span class="field-value">${w.assigneeName?`${w.assigneeName} · ${w.dispatchedAt||''}`:'<span style="color:#8C8C8C">待指派</span>'}</span></div>
+          <div class="field-row"><span class="field-label">当前状态</span><span class="field-value"><span class="status-tag" style="color:${sc};background:${sb}">${sl}</span></span></div>
+          <div class="field-row"><span class="field-label">生成时间</span><span class="field-value">${w.createdAt}</span></div>
+          ${cancelRow}
+        </div>
+        <div class="card"><div class="anomaly-header"><span class="section-title" style="margin:0">异常线索 共${w.eventIds.length}个</span></div>${anomalyItems}</div>
+      `;
+      renderBottomBar();
+    }
+
+    function renderBottomBar() {
+      const w = localWo, bar = document.getElementById('bottom-bar');
+      if (w.status === 'PENDING_ASSIGN') {
+        bar.innerHTML = `<div class="bottom-bar"><button class="btn-default" onclick="doCloseWorkorder()">关闭工单</button><button class="btn-primary" onclick="doDispatch()">派 发</button></div>`;
+      } else if (w.status === 'PENDING_REVIEW') {
+        bar.innerHTML = `<div class="bottom-bar"><button class="btn-danger" onclick="doReject()">打 回</button><button class="btn-primary" onclick="doApprove()">复核通过</button></div>`;
+      } else {
+        bar.innerHTML = '';
+      }
+    }
+
+    function selectPoint(i) { selectedPoint = i; render(); }
+    function toggleAnomaly(id) { const el = document.getElementById(id); if (el) el.style.display = el.style.display === 'none' ? 'block' : 'none'; }
+
+    function addPhoto(mediaId) { if (!localPhotos[mediaId]) localPhotos[mediaId] = []; localPhotos[mediaId].push('sim_photo_'+Date.now()+'.jpg'); render(); }
+    function removePhoto(mediaId, idx) { if (localPhotos[mediaId]) { localPhotos[mediaId].splice(idx, 1); render(); } }
+    function updateNote(mediaId, val) { localNotes[mediaId] = val; const el = document.getElementById('cc-'+mediaId); if (el) el.textContent = val.length+'/500'; }
+
+    function openPhotoPreview(mediaId, idx) {
+      document.getElementById('photo-preview-name').textContent = (localPhotos[mediaId]&&localPhotos[mediaId][idx])||'';
+      document.getElementById('photo-preview-mask').classList.add('show');
+    }
+    function closePhotoPreview() { document.getElementById('photo-preview-mask').classList.remove('show'); }
+
+    function openAnomalyPreview(mediaId, type, addr, gradient, icon, confidence) {
+      document.getElementById('anomaly-preview-img').style.background = gradient;
+      document.getElementById('anomaly-preview-img').innerHTML = '<span class="anomaly-preview-icon">'+icon+'</span>';
+      document.getElementById('anomaly-preview-info').innerHTML = '<div>'+type+' · 置信度 '+confidence+'%</div><div style="font-size:12px;color:rgba(255,255,255,0.65);margin-top:4px">'+mediaId+' · 📍 '+addr+'</div>';
+      document.getElementById('anomaly-preview-mask').classList.add('show');
+    }
+    function closeAnomalyPreview() { document.getElementById('anomaly-preview-mask').classList.remove('show'); }
+
+    function doDispatch() {
+      const overlay = document.createElement('div'); overlay.className = 'sim-modal-overlay';
+      overlay.innerHTML = `<div class="sim-modal"><h3>确认派发工单？</h3><p>将派发给 ${localWo.assigneeName||'执行人员'}，请确认无误。</p><div class="modal-btns"><button class="btn-modal-cancel">取消</button><button class="btn-modal-confirm">确认派发</button></div></div>`;
+      document.body.appendChild(overlay);
+      overlay.querySelector('.btn-modal-cancel').onclick = () => overlay.remove();
+      overlay.querySelector('.btn-modal-confirm').onclick = () => { overlay.remove(); alert('派发成功（仿真）'); history.back(); };
+    }
+
+    function doApprove() {
+      const overlay = document.createElement('div'); overlay.className = 'sim-modal-overlay';
+      overlay.innerHTML = `<div class="sim-modal"><h3>确认复核通过？</h3><p>工单将关闭并触发双端存档，操作不可逆。</p><div class="modal-btns"><button class="btn-modal-cancel">取消</button><button class="btn-modal-confirm">确认通过</button></div></div>`;
+      document.body.appendChild(overlay);
+      overlay.querySelector('.btn-modal-cancel').onclick = () => overlay.remove();
+      overlay.querySelector('.btn-modal-confirm').onclick = () => { overlay.remove(); alert('复核通过，工单已关闭（仿真）'); history.back(); };
+    }
+
+    function doReject() {
+      const overlay = document.createElement('div'); overlay.className = 'sim-modal-overlay';
+      overlay.innerHTML = `<div class="sim-modal"><h3>确认打回？</h3><p>工单将退回给执行人重新处理。</p><div class="modal-btns"><button class="btn-modal-cancel">取消</button><button class="btn-modal-danger">确认打回</button></div></div>`;
+      document.body.appendChild(overlay);
+      overlay.querySelector('.btn-modal-cancel').onclick = () => overlay.remove();
+      overlay.querySelector('.btn-modal-danger').onclick = () => { overlay.remove(); alert('已打回工单（仿真）'); history.back(); };
+    }
+
+    function doCloseWorkorder() {
+      const overlay = document.createElement('div'); overlay.className = 'sim-modal-overlay';
+      overlay.innerHTML = `<div class="sim-modal" style="width:320px"><h3>确认关闭工单？</h3><div class="form-item"><label class="form-label">关闭原因 <span style="color:#F5222D">*</span></label><textarea id="inp-close-reason" placeholder="请填写关闭原因" maxlength="200" style="width:100%;padding:8px;border:1px solid #D9D9D9;border-radius:4px;font-size:13px;resize:vertical;min-height:80px;font-family:inherit;outline:none"></textarea></div><p style="font-size:12px;color:#8C8C8C;margin-bottom:16px">关闭后工单将直接归档，操作不可逆。</p><div class="modal-btns"><button class="btn-modal-cancel">取消</button><button class="btn-modal-danger" id="confirm-close-btn">确认关闭</button></div></div>`;
+      document.body.appendChild(overlay);
+      overlay.querySelector('.btn-modal-cancel').onclick = () => overlay.remove();
+      overlay.querySelector('#confirm-close-btn').onclick = () => {
+        const reason = document.getElementById('inp-close-reason')?.value?.trim();
+        if (!reason) { alert('请填写关闭原因'); return; }
+        overlay.remove(); alert('工单已取消（仿真）'); history.back();
+      };
+    }
+
+    render();
+  </script>
+</body>
+</html>

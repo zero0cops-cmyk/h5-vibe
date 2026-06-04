@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+  <title>一网统飞 — 消息管理 · Vibe</title>
+  <link rel="stylesheet" href="vibe-common.css">
+  <style>
+    .msg-list { padding: 8px; }
+    .msg-card { background: #fff; border-radius: 8px; padding: 14px 16px; margin-bottom: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); cursor: pointer; transition: transform 0.15s; }
+    .msg-card:active { transform: scale(0.99); }
+    .msg-card.unread { background: #F0F5FF; }
+    .msg-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .msg-unread-dot { width: 6px; height: 6px; border-radius: 50%; background: #1677FF; flex-shrink: 0; }
+    .msg-title { font-size: 14px; font-weight: 500; color: #262626; }
+    .msg-desc { font-size: 13px; color: #595959; margin-top: 4px; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .msg-time { font-size: 11px; color: #BFBFBF; margin-top: 6px; }
+    .msg-bar { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: #fff; border-bottom: 1px solid #F0F0F0; }
+    .msg-bar-left { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #595959; }
+    .msg-bar-left .num { font-size: 18px; font-weight: 700; color: #1677FF; }
+    .mark-all-btn { display: flex; align-items: center; gap: 4px; padding: 6px 14px; background: #E6F4FF; color: #1677FF; border: none; border-radius: 16px; font-size: 13px; cursor: pointer; transition: all 0.2s; }
+    .mark-all-btn:active { background: #BAE0FF; }
+    .mark-all-btn:disabled { opacity: 0.4; cursor: default; }
+    .empty-state { display: flex; flex-direction: column; align-items: center; padding: 64px 24px; color: #8C8C8C; text-align: center; }
+    .empty-state .empty-icon { font-size: 48px; margin-bottom: 12px; }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <button class="back-btn" onclick="history.back()">‹</button>
+    <div class="top-title">消息管理</div>
+    <div style="width:32px"></div>
+  </div>
+
+  <div class="msg-bar">
+    <div class="msg-bar-left">
+      未读消息 <span class="num" id="unread-count">0</span> 条
+    </div>
+    <button class="mark-all-btn" id="mark-all-btn" onclick="markAllRead()">✓ 全部已读</button>
+  </div>
+
+  <div class="page-content" style="padding:0">
+    <div class="msg-list" id="msg-list"></div>
+  </div>
+
+  <nav class="bottom-nav">
+    <a class="nav-item" href="home.html"><span class="nav-icon">🏠</span><span class="nav-label">首页</span></a>
+    <a class="nav-item" href="workorder.html"><span class="nav-icon">📋</span><span class="nav-label">工单</span></a>
+    <a class="nav-item" href="task.html"><span class="nav-icon">🚁</span><span class="nav-label">任务</span></a>
+    <a class="nav-item active" href="mine.html"><span class="nav-icon"><span class="nav-icon-wrap">👤<span class="nav-badge-dot"></span></span></span><span class="nav-label">我的</span></a>
+  </nav>
+
+  <script>
+    const messages = [
+      { id:'M001', title:'无人机 FL-2026-0415-001 发生迫降', desc:'龙岗G94 K22+400 站点无人机因机械故障触发自动迫降，请立即处理。', time:'2026-06-03 09:15', unread:true },
+      { id:'M002', title:'无人机 FL-2026-0415-002 电量不足', desc:'坪山河 K5+200 站点无人机电量降至15%，已自动返航。', time:'2026-06-03 08:50', unread:true },
+      { id:'M003', title:'龙岗机库通信中断', desc:'龙岗G94 K22+400 站点机库网络连接异常，设备已离线，请检查网络。', time:'2026-06-03 07:30', unread:true },
+      { id:'M004', title:'坪山机库通信中断', desc:'坪山河 K5+200 站点机库网络连接异常，设备已离线，请检查网络。', time:'2026-06-03 07:28', unread:true },
+      { id:'M005', title:'无人机 FL-2026-0414-003 电量不足', desc:'布吉变电站 3号线 无人机电量降至20%，已自动返航。', time:'2026-06-02 16:20', unread:false },
+      { id:'M006', title:'无人机 FL-2026-0414-002 发生迫降', desc:'横岗水库西侧 无人机因信号丢失触发自动迫降，已找回。', time:'2026-06-02 14:00', unread:false },
+      { id:'M007', title:'坪山机库已恢复连接', desc:'坪山河 K5+200 站点机库网络已恢复，设备重新上线。', time:'2026-06-02 11:00', unread:false },
+      { id:'M008', title:'无人机 FL-2026-0413-004 低电量返航', desc:'坑梓片区无人机电量低，已自动返航并降落。', time:'2026-06-01 17:45', unread:false }
+    ];
+
+    function renderList() {
+      const container = document.getElementById('msg-list');
+      const unreadCount = messages.filter(m => m.unread).length;
+      document.getElementById('unread-count').textContent = unreadCount;
+      document.getElementById('mark-all-btn').disabled = unreadCount === 0;
+
+      container.innerHTML = messages.map(m => `
+        <div class="msg-card ${m.unread ? 'unread' : ''}" onclick="openMessage('${m.id}')">
+          <div class="msg-head">
+            ${m.unread ? '<span class="msg-unread-dot"></span>' : ''}
+            <span class="msg-title">${m.title}</span>
+          </div>
+          <div class="msg-desc">${m.desc}</div>
+          <div class="msg-time">${m.time}</div>
+        </div>`).join('');
+    }
+
+    function openMessage(id) {
+      const m = messages.find(m => m.id === id);
+      if (!m) return;
+      m.unread = false;
+      renderList();
+      location.href = 'message_detail.html?id=' + id;
+    }
+
+    function markAllRead() {
+      messages.forEach(m => m.unread = false);
+      renderList();
+    }
+
+    renderList();
+  </script>
+</body>
+</html>

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+  <title>一网统飞 — 修改手机号 · Vibe</title>
+  <link rel="stylesheet" href="vibe-common.css">
+  <style>
+    .phone-readonly { padding: 10px 12px; border: 1px solid #F0F0F0; border-radius: 4px; font-size: 14px; color: #262626; background: #F5F5F5; letter-spacing: 0.5px; }
+    .code-row { display: flex; gap: 8px; align-items: stretch; }
+    .code-row input { flex: 1; min-width: 0; }
+    .btn-code {
+      flex-shrink: 0; padding: 0 12px; border: 1px solid #1677FF; background: #fff; color: #1677FF;
+      border-radius: 4px; font-size: 13px; cursor: pointer; white-space: nowrap;
+    }
+    .btn-code:disabled { border-color: #D9D9D9; color: #BFBFBF; cursor: not-allowed; background: #F5F5F5; }
+    .err-msg { color: #F5222D; font-size: 12px; margin-top: 4px; display: none; }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <button class="back-btn" onclick="history.back()">‹</button>
+    <div class="top-title">修改手机号</div>
+    <div class="top-right"></div>
+  </div>
+
+  <div class="card">
+    <div class="form-item">
+      <label class="form-label">原手机号</label>
+      <div class="phone-readonly" id="original-phone">13800138001</div>
+    </div>
+    <div class="form-item">
+      <label class="form-label">新手机号 <span class="required">*</span></label>
+      <input type="tel" id="new-phone" maxlength="11" autocomplete="off">
+      <div class="err-msg" id="err-phone">请输入手机号</div>
+      <div class="err-msg" id="err-format">手机号格式不正确</div>
+    </div>
+    <div class="form-item">
+      <label class="form-label">短信验证码 <span class="required">*</span></label>
+      <div class="code-row">
+        <input type="text" id="sms-code" maxlength="6" inputmode="numeric" autocomplete="one-time-code">
+        <button type="button" class="btn-code" id="btn-send-code" onclick="sendCode()">获取验证码</button>
+      </div>
+    </div>
+    <button class="btn-primary" onclick="doSubmit()">确认修改</button>
+  </div>
+
+  <script>
+    let countdown = 0, timer = null;
+    document.getElementById('sms-code').addEventListener('input', function(){ this.value = this.value.replace(/\D/g,'').slice(0,6); });
+    function sendCode() {
+      const phone = document.getElementById('new-phone').value.trim();
+      if (!phone) { document.getElementById('err-phone').style.display = 'block'; return; }
+      document.getElementById('err-phone').style.display = 'none';
+      if (!/^1[3-9]\d{9}$/.test(phone)) { document.getElementById('err-format').style.display = 'block'; return; }
+      document.getElementById('err-format').style.display = 'none';
+      if (countdown > 0) return;
+      alert('验证码已发送（仿真）');
+      countdown = 60;
+      const btn = document.getElementById('btn-send-code'); btn.disabled = true;
+      timer = setInterval(() => {
+        if (countdown <= 0) { clearInterval(timer); btn.disabled = false; btn.textContent = '获取验证码'; return; }
+        btn.textContent = countdown + 's 后重试'; countdown--;
+      }, 1000);
+    }
+    function doSubmit() {
+      const phone = document.getElementById('new-phone').value.trim();
+      const code = document.getElementById('sms-code').value.trim();
+      if (!phone) { document.getElementById('err-phone').style.display = 'block'; return; }
+      if (!/^1[3-9]\d{9}$/.test(phone)) { document.getElementById('err-format').style.display = 'block'; return; }
+      if (!/^\d{6}$/.test(code)) { alert('请输入6位数字验证码'); return; }
+      alert('手机号修改成功（仿真）');
+      history.back();
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+  <title>一网统飞 — 工单 · Vibe</title>
+  <link rel="stylesheet" href="vibe-common.css">
+  <style>
+    .top-bar-wo { background: #fff; border-bottom: 1px solid #F0F0F0; padding: 14px 16px 0; position: sticky; top: 0; z-index: 100; }
+    .top-bar-wo .top-title { font-size: 18px; font-weight: 700; color: #262626; margin-bottom: 10px; text-align: left; }
+    .sub-tabs { display: flex; border-bottom: 2px solid #F0F0F0; }
+    .sub-tab { flex: 1; text-align: center; padding: 8px 0; font-size: 14px; color: #8C8C8C; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all 0.2s; }
+    .sub-tab.active { color: #1677FF; border-bottom-color: #1677FF; font-weight: 600; }
+    .wo-period-switch { background: #fff; padding: 10px 12px; display: flex; flex-wrap: wrap; gap: 8px; border-bottom: 1px solid #F0F0F0; }
+    .period-btn { height: 32px; padding: 0 16px; font-size: 13px; border: 1px solid #DCDFE6; background: #fff; color: #606266; cursor: pointer; font-family: inherit; }
+    .period-btn:first-child { border-radius: 4px 0 0 4px; }
+    .period-btn:last-child { border-radius: 0 4px 4px 0; margin-left: -1px; }
+    .period-btn.active { background: #409EFF; color: #fff; border-color: #409EFF; position: relative; z-index: 1; }
+    .month-picker-wrap { position: relative; width: 100%; z-index: 200; }
+    .month-picker-panel { position: absolute; top: 0; left: 0; width: 248px; background: #fff; border: 1px solid #E4E7ED; border-radius: 4px; box-shadow: 0 2px 12px rgba(0,0,0,0.12); padding: 16px; box-sizing: border-box; z-index: 201; }
+    .mp-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .mp-arrow { background: none; border: none; width: 28px; height: 28px; font-size: 18px; cursor: pointer; color: #606266; display: flex; align-items: center; justify-content: center; border-radius: 4px; font-family: inherit; }
+    .mp-arrow:hover { background: #F5F7FA; }
+    .mp-year { font-size: 15px; font-weight: 600; color: #303133; }
+    .mp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .mp-month { text-align: center; padding: 10px 0; border-radius: 4px; font-size: 13px; color: #606266; cursor: pointer; transition: background 0.2s; }
+    .mp-month:hover { background: #F5F7FA; }
+    .mp-month.active { background: #409EFF; color: #fff; }
+    .mp-month.disabled { color: #C0C4CC; cursor: not-allowed; }
+    .mp-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 199; background: transparent; }
+    .stat-cards { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; padding: 12px; }
+    .stat-card { background: #fff; border-radius: 8px; padding: 12px 8px; text-align: center; cursor: pointer; border: 2px solid transparent; transition: all 0.2s; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+    .stat-card:active { transform: scale(0.97); }
+    .stat-card.selected { border-color: #1677FF; background: #E6F4FF; }
+    .sc-num { font-size: 22px; font-weight: 700; line-height: 1.2; display: block; }
+    .sc-label { font-size: 11px; color: #8C8C8C; margin-top: 3px; display: block; }
+    .filter-row { display: flex; gap: 8px; margin-bottom: 8px; }
+    .filter-row input, .filter-row select { flex: 1; padding: 7px 10px; border: 1px solid #D9D9D9; border-radius: 4px; font-size: 13px; color: #262626; background: #fff; outline: none; }
+    .filter-row input:focus, .filter-row select:focus { border-color: #1677FF; }
+    .wo-card { background: #fff; border-radius: 8px; padding: 12px 14px; margin-bottom: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); cursor: pointer; transition: transform 0.15s; }
+    .wo-card:active { transform: scale(0.99); }
+    .wo-card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+    .wo-id { font-size: 13px; font-weight: 600; color: #262626; }
+    .status-tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; }
+    .wo-task { font-size: 14px; color: #262626; font-weight: 500; margin-bottom: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .wo-meta { font-size: 12px; color: #8C8C8C; display: flex; flex-direction: column; gap: 3px; }
+    .wo-meta-row { display: flex; align-items: center; gap: 4px; }
+  </style>
+</head>
+<body>
+  <div class="top-bar-wo">
+    <div class="top-title">工单</div>
+    <div class="sub-tabs">
+      <div class="sub-tab active" id="stab-stat" onclick="switchTab('stat')">统计</div>
+      <div class="sub-tab" id="stab-manage" onclick="switchTab('manage')">管理</div>
+    </div>
+  </div>
+
+  <div class="page-content" style="padding:0">
+    <!-- 统计子Tab -->
+    <div id="tab-stat">
+      <div class="wo-period-switch">
+        <button class="period-btn active" id="wo-btn-today" onclick="woSwitchToday()">今日</button>
+        <button class="period-btn" id="wo-btn-custom" onclick="woSwitchCustom()">自定义</button>
+        <div class="month-picker-wrap" id="wo-mp-wrap" style="display:none">
+          <div class="month-picker-panel" id="wo-mp-panel" style="display:none">
+            <div class="mp-header">
+              <button class="mp-arrow" onclick="event.stopPropagation();woChangeYear(-1)">‹</button>
+              <span class="mp-year" id="wo-mp-year">2026</span>
+              <button class="mp-arrow" onclick="event.stopPropagation();woChangeYear(1)">›</button>
+            </div>
+            <div class="mp-grid" id="wo-mp-grid"></div>
+          </div>
+          <div class="mp-overlay" id="wo-mp-overlay" style="display:none" onclick="woClosePicker()"></div>
+        </div>
+      </div>
+      <div class="stat-cards" id="stat-cards"></div>
+    </div>
+
+    <!-- 管理子Tab -->
+    <div id="tab-manage" style="display:none;padding:8px">
+      <div class="filter-row">
+        <input type="date" id="filter-date">
+        <select id="filter-status">
+          <option value="">全部状态</option>
+          <option value="PENDING_ASSIGN">待指派</option>
+          <option value="ASSIGNED">已指派</option>
+          <option value="IN_PROGRESS">跟进中</option>
+          <option value="PENDING_REVIEW">待复核</option>
+          <option value="REJECTED">已打回</option>
+          <option value="CLOSED">已完成</option>
+          <option value="CANCELLED">已关闭</option>
+        </select>
+      </div>
+      <div id="wo-list"></div>
+    </div>
+  </div>
+
+  <nav class="bottom-nav">
+    <a class="nav-item" href="home.html"><span class="nav-icon">🏠</span><span class="nav-label">首页</span></a>
+    <a class="nav-item active" href="workorder.html"><span class="nav-icon">📋</span><span class="nav-label">工单</span></a>
+    <a class="nav-item" href="task.html"><span class="nav-icon">🚁</span><span class="nav-label">任务</span></a>
+    <a class="nav-item" href="mine.html"><span class="nav-icon"><span class="nav-icon-wrap">👤<span class="nav-badge-dot"></span></span></span><span class="nav-label">我的</span></a>
+  </nav>
+
+  <script>
+    const STATUS_LABELS = { PENDING_ASSIGN:'待指派', ASSIGNED:'已指派', IN_PROGRESS:'跟进中', PENDING_REVIEW:'待复核', REJECTED:'已打回', CLOSED:'已完成', CANCELLED:'已关闭' };
+    const STATUS_COLORS = { PENDING_ASSIGN:'#FA8C16', ASSIGNED:'#1677FF', IN_PROGRESS:'#1677FF', PENDING_REVIEW:'#722ED1', REJECTED:'#F5222D', CLOSED:'#52C41A', CANCELLED:'#8C8C8C' };
+    const STATUS_BGS = { PENDING_ASSIGN:'#FFF7E6', ASSIGNED:'#E6F4FF', IN_PROGRESS:'#E6F4FF', PENDING_REVIEW:'#F9F0FF', REJECTED:'#FFF1F0', CLOSED:'#F6FFED', CANCELLED:'#FAFAFA' };
+    const woTodayStats = { total:5, pendingAssign:1, assigned:1, inProgress:1, pendingReview:2, rejected:0, closed:0, cancelled:0 };
+    const woMonthlyData = {
+      '2026-01': { total:12, pendingAssign:0, assigned:0, inProgress:0, pendingReview:0, rejected:1, closed:11, cancelled:0 },
+      '2026-02': { total:10, pendingAssign:0, assigned:0, inProgress:0, pendingReview:0, rejected:0, closed:10, cancelled:0 },
+      '2026-03': { total:15, pendingAssign:0, assigned:0, inProgress:0, pendingReview:0, rejected:1, closed:14, cancelled:0 },
+      '2026-04': { total:18, pendingAssign:1, assigned:2, inProgress:1, pendingReview:3, rejected:0, closed:11, cancelled:0 },
+      '2026-05': { total:14, pendingAssign:1, assigned:1, inProgress:2, pendingReview:2, rejected:0, closed:8, cancelled:0 },
+      '2026-06': { total:12, pendingAssign:2, assigned:1, inProgress:1, pendingReview:4, rejected:0, closed:3, cancelled:1 }
+    };
+
+    const workorders = [
+      { id:'WO-2026-0415-001', taskName:'龙岗G94巡检任务', stationAddr:'龙岗G94 K22+400', status:'PENDING_REVIEW', assigneeName:'李四', anomalyCount:2, createdAt:'2026-04-15 07:00' },
+      { id:'WO-2026-0415-002', taskName:'坪山河道巡检任务', stationAddr:'坪山河 K5+200', status:'PENDING_ASSIGN', assigneeName:null, anomalyCount:1, createdAt:'2026-04-14 16:20' },
+      { id:'WO-2026-0415-003', taskName:'布吉电力巡检任务', stationAddr:'布吉变电站 3号线', status:'ASSIGNED', assigneeName:'王五', anomalyCount:1, createdAt:'2026-04-13 12:30' },
+      { id:'WO-2026-0414-001', taskName:'龙岗G94巡检任务', stationAddr:'龙岗G94 K18+800', status:'CLOSED', assigneeName:'李四', anomalyCount:1, createdAt:'2026-04-12 08:00' },
+      { id:'WO-2026-0415-004', taskName:'坑梓片区巡检任务', stationAddr:'坑梓 K12+500', status:'IN_PROGRESS', assigneeName:'李四', anomalyCount:1, createdAt:'2026-04-15 05:30' },
+      { id:'WO-2026-0414-002', taskName:'横岗水库巡检', stationAddr:'横岗水库 西侧入口', status:'REJECTED', assigneeName:'王五', anomalyCount:1, createdAt:'2026-04-13 09:00' },
+      { id:'WO-2026-0416-001', taskName:'坪山河道巡检任务', stationAddr:'坪山河 K5+200', status:'CANCELLED', assigneeName:null, anomalyCount:1, createdAt:'2026-04-16 08:00' }
+    ];
+
+    const cards = [
+      { key:'all', label:'全部', color:'#262626', filterVal:'', val: () => woCurrent==='today' ? woTodayStats.total : (woMonthlyData[woCurrent]?.total??0) },
+      { key:'pendingAssign', label:'待指派', color:'#FA8C16', filterVal:'PENDING_ASSIGN', val: () => woCurrent==='today' ? woTodayStats.pendingAssign : (woMonthlyData[woCurrent]?.pendingAssign??0) },
+      { key:'assigned', label:'已指派', color:'#1677FF', filterVal:'ASSIGNED', val: () => woCurrent==='today' ? woTodayStats.assigned : (woMonthlyData[woCurrent]?.assigned??0) },
+      { key:'inProgress', label:'跟进中', color:'#1677FF', filterVal:'IN_PROGRESS', val: () => woCurrent==='today' ? woTodayStats.inProgress : (woMonthlyData[woCurrent]?.inProgress??0) },
+      { key:'pendingReview', label:'待复核', color:'#722ED1', filterVal:'PENDING_REVIEW', val: () => woCurrent==='today' ? woTodayStats.pendingReview : (woMonthlyData[woCurrent]?.pendingReview??0) },
+      { key:'rejected', label:'已打回', color:'#F5222D', filterVal:'REJECTED', val: () => woCurrent==='today' ? woTodayStats.rejected : (woMonthlyData[woCurrent]?.rejected??0) },
+      { key:'closed', label:'已完成', color:'#52C41A', filterVal:'CLOSED', val: () => woCurrent==='today' ? woTodayStats.closed : (woMonthlyData[woCurrent]?.closed??0) },
+      { key:'cancelled', label:'已关闭', color:'#8C8C8C', filterVal:'CANCELLED', val: () => woCurrent==='today' ? woTodayStats.cancelled : (woMonthlyData[woCurrent]?.cancelled??0) }
+    ];
+
+    let woCurrent = 'today';
+    let woYear = 2026;
+    let woSelected = null;
+
+    function woSwitchToday() {
+      woCurrent = 'today';
+      woSelected = null;
+      document.getElementById('wo-btn-today').classList.add('active');
+      document.getElementById('wo-btn-custom').classList.remove('active');
+      document.getElementById('wo-btn-custom').textContent = '自定义';
+      document.getElementById('wo-mp-wrap').style.display = 'none';
+      woClosePicker();
+      renderStatCards();
+    }
+
+    function woSwitchCustom() {
+      woCurrent = null;
+      document.getElementById('wo-btn-today').classList.remove('active');
+      document.getElementById('wo-btn-custom').classList.add('active');
+      const wrap = document.getElementById('wo-mp-wrap');
+      if (wrap.style.display === 'block') {
+        woClosePicker();
+        return;
+      }
+      wrap.style.display = 'block';
+      document.getElementById('wo-mp-panel').style.display = 'block';
+      document.getElementById('wo-mp-overlay').style.display = 'block';
+      woRenderMonths();
+    }
+
+    function woClosePicker() {
+      document.getElementById('wo-mp-wrap').style.display = 'none';
+      document.getElementById('wo-mp-panel').style.display = 'none';
+      document.getElementById('wo-mp-overlay').style.display = 'none';
+    }
+
+    function woChangeYear(delta) {
+      woYear += delta;
+      document.getElementById('wo-mp-year').textContent = woYear;
+      woRenderMonths();
+    }
+
+    function woRenderMonths() {
+      const grid = document.getElementById('wo-mp-grid');
+      grid.innerHTML = Array.from({length:12}, (_, i) => {
+        const m = i + 1;
+        const key = woYear + '-' + String(m).padStart(2, '0');
+        const hasData = !!woMonthlyData[key];
+        const active = key === woSelected;
+        const cls = 'mp-month' + (active ? ' active' : '') + (!hasData ? ' disabled' : '');
+        const click = hasData ? `woSelectMonth('${key}')` : '';
+        return `<div class="${cls}" onclick="${click}">${m}月</div>`;
+      }).join('');
+    }
+
+    function woSelectMonth(val) {
+      woCurrent = val;
+      woSelected = val;
+      const m = parseInt(val.split('-')[1]);
+      document.getElementById('wo-btn-custom').textContent = woYear + '年' + m + '月';
+      woClosePicker();
+      renderStatCards();
+    }
+
+    function switchTab(tab) {
+      document.getElementById('stab-stat').classList.toggle('active', tab==='stat');
+      document.getElementById('stab-manage').classList.toggle('active', tab==='manage');
+      document.getElementById('tab-stat').style.display = tab==='stat' ? 'block' : 'none';
+      document.getElementById('tab-manage').style.display = tab==='manage' ? 'block' : 'none';
+      if (tab==='manage') renderList();
+    }
+
+    function renderStatCards() {
+      document.getElementById('stat-cards').innerHTML = cards.map(c => `<div class="stat-card" onclick="selectCard('${c.filterVal}')"><span class="sc-num" style="color:${c.color}">${c.val()}</span><span class="sc-label">${c.label}</span></div>`).join('');
+    }
+
+    function selectCard(filterVal) {
+      document.getElementById('filter-status').value = filterVal;
+      switchTab('manage');
+    }
+
+    function renderList() {
+      const sf = document.getElementById('filter-status').value;
+      let wos = [...workorders];
+      if (sf) wos = wos.filter(w => w.status === sf);
+      const container = document.getElementById('wo-list');
+      if (!wos.length) { container.innerHTML = '<div class="empty-state"><div class="empty-icon">📭</div><p>没有符合条件的工单</p></div>'; return; }
+      container.innerHTML = wos.map(w => `<div class="wo-card" onclick="location.href='workorder_detail.html?id=${w.id}'">
+        <div class="wo-card-head"><span class="wo-id">${w.id}</span><span class="status-tag" style="color:${STATUS_COLORS[w.status]};background:${STATUS_BGS[w.status]}">${STATUS_LABELS[w.status]}</span></div>
+        <div class="wo-task">${w.taskName}</div>
+        <div class="wo-meta">
+          <div class="wo-meta-row"><span>📍</span><span>${w.stationAddr}</span></div>
+          <div class="wo-meta-row"><span>👤</span><span>${w.assigneeName || '<span style="color:#8C8C8C">待指派</span>'}</span></div>
+          <div class="wo-meta-row"><span>⚠️</span><span>${w.anomalyCount}处异常</span><span style="margin-left:8px;color:#BFBFBF">· ${w.createdAt}</span></div>
+        </div>
+      </div>`).join('');
+    }
+
+    renderStatCards();
+  </script>
+</body>
+</html>

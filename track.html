@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+  <title>一网统飞 — 航迹详情 · Vibe</title>
+  <link rel="stylesheet" href="vibe-common.css">
+  <style>
+    body { display: flex; flex-direction: column; }
+    .map-container { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 8px 8px 0; }
+    .map-pane { position: relative; flex: 1; min-height: 420px; overflow: hidden; background: #0b1525; border-radius: 8px; }
+    .fallback-map { position: absolute; inset: 0; background: radial-gradient(ellipse at center, #133761 0%, #0b1525 85%); }
+    .fallback-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.08) 1px, transparent 1px); background-size: 48px 48px; opacity: 0.22; }
+    .fallback-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+    .legend-card { background: #fff; border-radius: 8px; border: 1px solid #F0F0F0; padding: 12px 16px; margin: 8px; flex-shrink: 0; }
+    .legend-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .legend-line { width: 32px; height: 3px; border-radius: 2px; }
+    .legend-label { font-size: 13px; color: #595959; }
+    .flight-info { border-top: 1px solid #F0F0F0; padding-top: 10px; margin-top: 6px; }
+    .fi-id { font-size: 13px; font-weight: 600; color: #262626; }
+    .fi-task { font-size: 12px; color: #8C8C8C; margin-top: 2px; }
+    .progress-wrap { margin-top: 10px; border-top: 1px solid #F0F0F0; padding-top: 10px; }
+    .progress-head { display: flex; justify-content: space-between; font-size: 12px; color: #595959; margin-bottom: 6px; }
+    .progress-slider { width: 100%; accent-color: #1677FF; }
+    .head-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #ff7875; background: #ff4d4f; box-shadow: 0 0 10px rgba(255,77,79,0.6); animation: blinkHead 2s linear infinite; }
+    @keyframes blinkHead { 0%,42%{opacity:1;transform:scale(1)} 50%,92%{opacity:0.25;transform:scale(0.84)} 100%{opacity:1;transform:scale(1)} }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <button class="back-btn" onclick="history.back()">‹</button>
+    <div class="top-title">航迹详情</div>
+    <div style="width:32px"></div>
+  </div>
+
+  <div class="map-container">
+    <div class="map-pane">
+      <div class="fallback-map">
+        <div class="fallback-grid"></div>
+        <svg class="fallback-svg" viewBox="0 0 390 420" id="fallback-svg"></svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="legend-card">
+    <div class="legend-row">
+      <div class="legend-line" style="background:#1677FF;border-top:1px dashed #1677FF"></div>
+      <span class="legend-label">规划航线</span>
+    </div>
+    <div class="legend-row" id="actual-legend">
+      <div class="legend-line" style="background:#F5222D"></div>
+      <span class="legend-label" id="actual-label">实时轨迹</span>
+      <span class="head-dot" id="legend-dot"></span>
+    </div>
+    <div class="flight-info">
+      <div class="fi-id" id="fi-id">—</div>
+      <div class="fi-task" id="fi-task">—</div>
+    </div>
+    <div class="progress-wrap" id="progress-wrap">
+      <div class="progress-head"><span>实时轨迹进度</span><span id="progress-txt">0%</span></div>
+      <input type="range" min="0" max="100" step="1" class="progress-slider" id="progress-slider" readonly>
+    </div>
+  </div>
+
+  <script>
+    const flights = {
+      'FL-2026-0415-001': { id:'FL-2026-0415-001', taskName:'龙岗G94道路巡检', status:'IN_PROGRESS', progress:65, plannedRoute:[[114.246,22.723],[114.2505,22.7265],[114.2545,22.7242],[114.258,22.7278]] },
+      'FL-2026-0415-002': { id:'FL-2026-0415-002', taskName:'坪山河水质监测', status:'IN_PROGRESS', progress:30, plannedRoute:[[114.30,22.69],[114.305,22.695],[114.31,22.692]] },
+      'FL-2026-0416-001': { id:'FL-2026-0416-001', taskName:'布吉电力设施巡检', status:'PENDING', progress:0, plannedRoute:[[114.12,22.61],[114.125,22.615],[114.13,22.612]] },
+      'FL-2026-0416-002': { id:'FL-2026-0416-002', taskName:'横岗水库巡检', status:'PENDING', progress:0, plannedRoute:[[114.20,22.65],[114.205,22.655],[114.21,22.652]] },
+      'FL-2026-0414-001': { id:'FL-2026-0414-001', taskName:'龙岗G94道路巡检', status:'COMPLETED', progress:100, plannedRoute:[[114.246,22.723],[114.2505,22.7265],[114.2545,22.7242],[114.258,22.7278]] },
+      'FL-2026-0413-001': { id:'FL-2026-0413-001', taskName:'坑梓片区巡检', status:'COMPLETED', progress:100, plannedRoute:[[114.35,22.72],[114.355,22.725],[114.36,22.722]] }
+    };
+
+    const params = new URLSearchParams(location.search);
+    const f = flights[params.get('id')] || flights['FL-2026-0415-001'];
+    const isPending = f.status === 'PENDING';
+    const isFlying = f.status === 'IN_PROGRESS';
+    let currentProgress = isPending ? 0 : isFlying ? (f.progress||0) : 100;
+
+    document.getElementById('fi-id').textContent = f.id;
+    document.getElementById('fi-task').textContent = f.taskName;
+    document.getElementById('progress-slider').value = currentProgress;
+    document.getElementById('progress-txt').textContent = currentProgress + '%';
+
+    if (isPending) {
+      document.getElementById('actual-legend').style.opacity = '0.3';
+      document.getElementById('actual-label').textContent = '实时轨迹（尚未飞行）';
+      document.getElementById('legend-dot').style.display = 'none';
+    }
+
+    function buildCoveredCoords(coords, ratio) {
+      if (!coords || coords.length < 2 || ratio <= 0) return [];
+      if (ratio >= 1) return [...coords];
+      const segLens = []; let totalLen = 0;
+      for (let i = 1; i < coords.length; i++) {
+        const dx = coords[i][0]-coords[i-1][0], dy = coords[i][1]-coords[i-1][1];
+        const len = Math.hypot(dx, dy); segLens.push(len); totalLen += len;
+      }
+      const targetLen = totalLen * ratio; let accLen = 0;
+      const covered = [coords[0]];
+      for (let i = 1; i < coords.length; i++) {
+        const len = segLens[i-1];
+        if (accLen + len < targetLen) { covered.push(coords[i]); accLen += len; continue; }
+        const remain = targetLen - accLen, t = len===0?0:remain/len;
+        covered.push([coords[i-1][0]+(coords[i][0]-coords[i-1][0])*t, coords[i-1][1]+(coords[i][1]-coords[i-1][1])*t]);
+        break;
+      }
+      return covered;
+    }
+
+    function buildPlannedRoute() {
+      const planned = Array.isArray(f.plannedRoute) ? f.plannedRoute : [];
+      if (planned.length >= 2) return planned;
+      const start = planned[0] || [114.246, 22.723];
+      return [start, [start[0]+0.0045,start[1]+0.0035], [start[0]+0.0085,start[1]+0.0012], [start[0]+0.012,start[1]+0.0048]];
+    }
+
+    function drawTrack() {
+      const svg = document.getElementById('fallback-svg');
+      const W = 390, H = 420;
+      const planned = buildPlannedRoute();
+      if (!planned.length) { svg.innerHTML = ''; return; }
+      const lngs = planned.map(p=>p[0]), lats = planned.map(p=>p[1]);
+      const minLng = Math.min(...lngs), maxLng = Math.max(...lngs);
+      const minLat = Math.min(...lats), maxLat = Math.max(...lats);
+      const padX = 34, padY = 50;
+      const spanLng = Math.max(0.0001, maxLng-minLng), spanLat = Math.max(0.0001, maxLat-minLat);
+      const toSVG = ([lng,lat]) => [padX+((lng-minLng)/spanLng)*(W-padX*2), H-(padY+((lat-minLat)/spanLat)*(H-padY*2))];
+      const plannedPts = planned.map(toSVG);
+      const coveredPts = buildCoveredCoords(plannedPts, currentProgress/100);
+      const [sx,sy] = plannedPts[0], [ex,ey] = plannedPts[plannedPts.length-1];
+
+      let coveredPath = '';
+      if (!isPending && coveredPts.length >= 2) {
+        coveredPath = `<polyline points="${coveredPts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#F5222D" stroke-width="3.6" opacity="0.95"/>`;
+        const [hx,hy] = coveredPts[coveredPts.length-1];
+        coveredPath += `<circle cx="${hx}" cy="${hy}" r="6" fill="#F5222D"/><circle cx="${hx}" cy="${hy}" r="11" fill="none" stroke="#ff7875" stroke-width="1.8"/>`;
+      }
+
+      svg.innerHTML = `
+        <polyline points="${plannedPts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#1677FF" stroke-width="3.3" stroke-dasharray="7,4" opacity="0.95"/>
+        ${coveredPath}
+        <circle cx="${sx}" cy="${sy}" r="5" fill="#69b1ff"/>
+        <circle cx="${ex}" cy="${ey}" r="5" fill="#69b1ff"/>
+        <text x="${sx+8}" y="${sy-6}" font-size="10" fill="#b7e3ff">起点</text>
+        <text x="${ex+8}" y="${ey-6}" font-size="10" fill="#b7e3ff">终点</text>`;
+    }
+
+    drawTrack();
+  </script>
+</body>
+</html>

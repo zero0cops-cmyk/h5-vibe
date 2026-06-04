@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+  <title>一网统飞 — 隐患上报 · Vibe</title>
+  <link rel="stylesheet" href="vibe-common.css">
+  <style>
+    .filter-row { display: flex; gap: 8px; margin-bottom: 8px; }
+    .filter-row select { flex: 1; padding: 7px 10px; border: 1px solid #D9D9D9; border-radius: 4px; font-size: 13px; outline: none; background: #fff; }
+    .filter-row select:focus { border-color: #1677FF; }
+    .haz-card { background: #fff; border-radius: 8px; padding: 12px 14px; margin-bottom: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); cursor: pointer; transition: transform 0.15s; }
+    .haz-card:active { transform: scale(0.99); }
+    .hc-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .hc-id { font-size: 13px; font-weight: 600; color: #262626; }
+    .type-tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; background: #FFF7E6; color: #FA8C16; }
+    .hc-meta { font-size: 12px; color: #8C8C8C; display: flex; flex-direction: column; gap: 3px; }
+    .hc-meta-row { display: flex; align-items: center; gap: 4px; }
+    .deleted-overlay { opacity: 0.5; }
+    .deleted-badge { font-size: 11px; color: #8C8C8C; background: #F5F5F5; border-radius: 4px; padding: 1px 6px; }
+    .fab {
+      position: fixed; bottom: 24px; right: max(16px, calc((100vw - 390px) / 2 + 16px));
+      width: 48px; height: 48px; border-radius: 50%; background: #1677FF; color: #fff; border: none;
+      cursor: pointer; font-size: 24px; box-shadow: 0 3px 12px rgba(22,119,255,0.4);
+      display: flex; align-items: center; justify-content: center; z-index: 500;
+    }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <button class="back-btn" onclick="history.back()">‹</button>
+    <div class="top-title">隐患上报</div>
+    <div style="width:32px"></div>
+  </div>
+
+  <div class="page-content">
+    <div class="filter-row">
+      <select onchange="renderList()">
+        <option value="">全部时间</option>
+        <option value="today">今日</option>
+        <option value="week">本周</option>
+      </select>
+      <select onchange="renderList()">
+        <option value="">全部类型</option>
+        <option value="路面损坏">路面损坏</option>
+        <option value="水质异常">水质异常</option>
+        <option value="管道渗漏">管道渗漏</option>
+        <option value="其他">其他</option>
+      </select>
+    </div>
+    <div id="haz-list"></div>
+  </div>
+
+  <a class="fab" href="hazard_form.html">+</a>
+
+  <script>
+    const hazards = [
+      { id: 'HAZ-2026-0415-001', reporterName: '李四', type: '路面损坏', gpsLat: 22.7231, gpsLng: 114.2456, status: 'ACTIVE', createdAt: '2026-04-15 10:30' },
+      { id: 'HAZ-2026-0414-002', reporterName: '张三', type: '水质异常', gpsLat: 22.7356, gpsLng: 114.2698, status: 'ACTIVE', createdAt: '2026-04-14 15:20' },
+      { id: 'HAZ-2026-0413-003', reporterName: '王五', type: '管道渗漏', gpsLat: 22.6982, gpsLng: 114.3102, status: 'DELETED', createdAt: '2026-04-13 11:00' }
+    ];
+
+    function renderList() {
+      let list = [...hazards];
+      const container = document.getElementById('haz-list');
+      if (!list.length) {
+        container.innerHTML = '<div class="empty-state"><div class="empty-icon">📭</div><p>暂无隐患记录</p></div>';
+        return;
+      }
+      container.innerHTML = list.map(h => {
+        const isDeleted = h.status === 'DELETED';
+        return `<div class="haz-card ${isDeleted ? 'deleted-overlay' : ''}" onclick="location.href='hazard_detail.html?id=${h.id}'">
+          <div class="hc-head">
+            <span class="hc-id">${h.id}</span>
+            <span><span class="type-tag">${h.type}</span>${isDeleted ? '<span class="deleted-badge">已删除</span>' : ''}</span>
+          </div>
+          <div class="hc-meta">
+            <div class="hc-meta-row"><span>👤</span><span>${h.reporterName}</span>${h.gpsLat ? `<span style="margin-left:8px">📍 ${h.gpsLat.toFixed(4)}, ${h.gpsLng.toFixed(4)}</span>` : ''}</div>
+            <div class="hc-meta-row"><span>🕐</span><span>${h.createdAt}</span></div>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    renderList();
+  </script>
+</body>
+</html>

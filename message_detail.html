@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+  <title>一网统飞 — 消息详情 · Vibe</title>
+  <link rel="stylesheet" href="vibe-common.css">
+  <style>
+    .detail-card { background: #fff; border-radius: 8px; margin: 8px; padding: 20px 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+    .detail-title { font-size: 17px; font-weight: 600; color: #262626; line-height: 1.5; margin-bottom: 12px; }
+    .detail-time { font-size: 12px; color: #BFBFBF; margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid #F0F0F0; }
+    .detail-content { font-size: 15px; color: #262626; line-height: 1.8; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <button class="back-btn" onclick="history.back()">‹</button>
+    <div class="top-title">消息详情</div>
+    <div style="width:32px"></div>
+  </div>
+
+  <div class="page-content" id="page-content">
+    <div style="text-align:center;padding:40px;color:#8C8C8C">加载中...</div>
+  </div>
+
+  <nav class="bottom-nav">
+    <a class="nav-item" href="home.html"><span class="nav-icon">🏠</span><span class="nav-label">首页</span></a>
+    <a class="nav-item" href="workorder.html"><span class="nav-icon">📋</span><span class="nav-label">工单</span></a>
+    <a class="nav-item" href="task.html"><span class="nav-icon">🚁</span><span class="nav-label">任务</span></a>
+    <a class="nav-item active" href="mine.html"><span class="nav-icon"><span class="nav-icon-wrap">👤<span class="nav-badge-dot"></span></span></span><span class="nav-label">我的</span></a>
+  </nav>
+
+  <script>
+    const messages = [
+      { id:'M001', title:'无人机 FL-2026-0415-001 发生迫降', desc:'龙岗G94 K22+400 站点无人机因机械故障触发自动迫降，请立即处理。', time:'2026-06-03 09:15', unread:true },
+      { id:'M002', title:'无人机 FL-2026-0415-002 电量不足', desc:'坪山河 K5+200 站点无人机电量降至15%，已自动返航。', time:'2026-06-03 08:50', unread:true },
+      { id:'M003', title:'龙岗机库通信中断', desc:'龙岗G94 K22+400 站点机库网络连接异常，设备已离线，请检查网络。', time:'2026-06-03 07:30', unread:true },
+      { id:'M004', title:'坪山机库通信中断', desc:'坪山河 K5+200 站点机库网络连接异常，设备已离线，请检查网络。', time:'2026-06-03 07:28', unread:true },
+      { id:'M005', title:'无人机 FL-2026-0414-003 电量不足', desc:'布吉变电站 3号线 无人机电量降至20%，已自动返航。', time:'2026-06-02 16:20', unread:false },
+      { id:'M006', title:'无人机 FL-2026-0414-002 发生迫降', desc:'横岗水库西侧 无人机因信号丢失触发自动迫降，已找回。', time:'2026-06-02 14:00', unread:false },
+      { id:'M007', title:'坪山机库已恢复连接', desc:'坪山河 K5+200 站点机库网络已恢复，设备重新上线。', time:'2026-06-02 11:00', unread:false },
+      { id:'M008', title:'无人机 FL-2026-0413-004 低电量返航', desc:'坑梓片区无人机电量低，已自动返航并降落。', time:'2026-06-01 17:45', unread:false }
+    ];
+
+    const params = new URLSearchParams(location.search);
+    const m = messages.find(msg => msg.id === params.get('id'));
+
+    if (m) {
+      document.getElementById('page-content').innerHTML = `
+        <div class="detail-card">
+          <div class="detail-title">${m.title}</div>
+          <div class="detail-time">${m.time}</div>
+          <div class="detail-content">${m.desc}</div>
+        </div>`;
+    } else {
+      document.getElementById('page-content').innerHTML = '<div class="empty-state"><div class="empty-icon">📭</div><p>消息不存在</p></div>';
+    }
+  </script>
+</body>
+</html>
